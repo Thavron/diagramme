@@ -1,59 +1,163 @@
-# Diagramme
+<div align="center">
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.1.1.
+# PSP-Generator
 
-## Development server
+**Projektstrukturplan und Gantt-Diagramm aus einfachem Text – direkt im Browser.**
 
-To start a local development server, run:
+[![Online öffnen](https://img.shields.io/badge/Online_%C3%B6ffnen-razavanni.github.io%2Fdiagramme-5b6cf0?style=for-the-badge)](https://razavanni.github.io/diagramme/)
 
-```bash
-ng serve
+[![Deploy](https://github.com/razavanni/diagramme/actions/workflows/pages.yml/badge.svg)](https://github.com/razavanni/diagramme/actions/workflows/pages.yml)
+![Angular](https://img.shields.io/badge/Angular-21-dd0031?logo=angular&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?logo=tailwindcss&logoColor=white)
+[![Issues](https://img.shields.io/github/issues/razavanni/diagramme)](https://github.com/razavanni/diagramme/issues)
+
+[Funktionen](#funktionen) · [So geht's](#so-gehts) · [Eingabe](#eingabe) · [JSON](#json-format) · [Entwicklung](#entwicklung) · [Feedback](#fragen--anmerkungen)
+
+<img src="docs/gantt.png" alt="Gantt-Diagramm mit kritischem Pfad" width="900">
+
+</div>
+
+## Funktionen
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### Projektstrukturplan
+- PSP-Codes werden automatisch vergeben
+- Ausrichtung **Oben → Unten** oder **Links → Rechts** – passt auch auf Hochformat-Seiten
+- Arbeitspakete werden platzsparend untereinander gezeichnet
+
+</td>
+<td width="50%" valign="top">
+
+### Gantt-Diagramm
+- Termine aus Dauern und Vorgängern, inkl. `EE`, `AA`, `AE`
+- **Kritischer Pfad** in Rot
+- **Nur Werktage** – Wochenenden ausblenden
+- **Balken ziehen** zum Verschieben oder Verlängern – der Text passt sich an
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### Export
+- Als Bild speichern (PNG)
+- JSON exportieren und wieder importieren
+
+</td>
+<td valign="top">
+
+### Sonst noch
+- Hell- und Dunkelmodus nach Systemeinstellung
+- Keine Anmeldung, nichts wird hochgeladen – alles bleibt im eigenen Browser
+
+</td>
+</tr>
+</table>
+
+<p align="center">
+  <img src="docs/psp.png" alt="Projektstrukturplan von oben nach unten" width="49%">
+  <img src="docs/psp-lr.png" alt="Projektstrukturplan von links nach rechts" width="49%">
+</p>
+
+## So geht's
+
+1. **[Seite öffnen](https://razavanni.github.io/diagramme/)** – ein Beispielprojekt ist schon eingetragen.
+2. **Links den Plan tippen** – eine Zeile pro Punkt, mit **Tab** eine Ebene tiefer.
+3. **Oben umschalten** zwischen Strukturplan und Gantt-Diagramm.
+4. **Als Bild speichern** und ins Dokument einfügen – oder als JSON sichern, um später weiterzuarbeiten.
+
+## Eingabe
+
+```text
+Projektleitung | Toni Teilzeit
+	Analyse
+		> Anforderungen aufnehmen | 3d
+		> Lastenheft | 2d | nach 1.1.1
+	Umsetzung | nach 1.1
+		> Paket A | 5d
+		> Paket B | 2d | nach 1.2.1 EE
+		> Projektende | 0d | nach 1.2.1, 1.2.2
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+**Tab** = eine Ebene tiefer, **Shift+Tab** = höher (auch für mehrere markierte Zeilen). Weitere Angaben werden mit `|` getrennt, die Reihenfolge ist egal.
 
-## Code scaffolding
+| Angabe | Schreibweise | Bedeutung |
+|---|---|---|
+| Arbeitspaket | `> Paket A` | `>` am Zeilenanfang – wird untereinander gezeichnet |
+| Verantwortlicher | `\| Karl Klammer` | jeder Text, der keine andere Angabe ist |
+| Dauer | `\| 5d` | in Tagen bzw. Werktagen · `0d` = Meilenstein |
+| Vorgänger | `\| nach 1.1, 1.2.3` | startet, wenn diese fertig sind |
+| Beziehung | `\| nach 1.1 EE` | `EE` gleich enden · `AA` gleich anfangen · `AE` enden, wenn der Vorgänger anfängt |
+| Fester Start | `\| ab Tag 5` | startet genau an Tag 5 – entsteht auch beim Verschieben im Gantt |
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+> [!TIP]
+> **Beispiel `EE`:** A dauert 3 Tage, B 2 Tage mit `nach 1.1 EE` → B startet an Tag 2, beide sind an Tag 3 fertig.
 
-```bash
-ng generate component component-name
+> [!NOTE]
+> Ein Paket mit `ab Tag` darf auch **vor** seinem Vorgänger liegen. Es wird dann orange umrandet, damit der Konflikt sichtbar bleibt.
+
+Der **kritische Pfad** sind alle Pakete, bei denen jede Verzögerung das Projektende verschiebt.
+
+## JSON-Format
+
+<details>
+<summary>Beispiel anzeigen</summary>
+
+```json
+{
+  "projectStart": "2026-12-01",
+  "workdaysOnly": false,
+  "plan": [
+    {
+      "name": "Projektleitung",
+      "person": "Toni Teilzeit",
+      "children": [
+        { "name": "Paket A", "package": true, "duration": 5, "startDay": 3, "after": ["1.1 EE"] }
+      ]
+    }
+  ]
+}
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+| Schlüssel | Typ | Bedeutung |
+|---|---|---|
+| `projectStart` | `"JJJJ-MM-TT"` | Projektstart |
+| `workdaysOnly` | `boolean` | nur Werktage zählen |
+| `name` | `string` | Pflichtfeld |
+| `person` | `string` | Verantwortlicher |
+| `package` | `boolean` | Arbeitspaket (`>`) |
+| `duration` | `number` | Dauer in Tagen |
+| `startDay` | `number` | fester Start (`ab Tag`) |
+| `after` | `string[]` | Vorgänger, z. B. `"1.1 EE"` |
+| `children` | `array` | Unterpunkte |
+
+Leere Felder werden weggelassen. Ältere Exporte mit deutschen Schlüsseln (`dauer`, `nach`, `kinder`, …) lassen sich weiterhin importieren.
+
+</details>
+
+## Entwicklung
+
+Angular 21 · Tailwind CSS 4 · Vitest
 
 ```bash
-ng generate --help
+npm install
+npm start        # Entwicklungsserver auf http://localhost:4200
+npm test         # Unit-Tests
+npm run build    # Build nach dist/diagramme/browser
 ```
 
-## Building
+| Datei | Inhalt |
+|---|---|
+| [`src/app/plan.ts`](src/app/plan.ts) | Logik ohne Angular: Parser, Terminplanung, kritischer Pfad, Kalender, JSON |
+| [`src/app/plan.spec.ts`](src/app/plan.spec.ts) | Tests dazu |
+| [`src/app/app.ts`](src/app/app.ts) · [`app.html`](src/app/app.html) | Oberfläche |
+| [`src/styles.css`](src/styles.css) | Farbthema (hell/dunkel) |
 
-To build the project run:
+Jeder Push auf `main` wird per [GitHub Action](.github/workflows/pages.yml) getestet, gebaut und auf GitHub Pages veröffentlicht.
 
-```bash
-ng build
-```
+## Fragen & Anmerkungen
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Fehler gefunden, eine Frage oder eine Idee? **[Einfach ein Issue aufmachen](https://github.com/razavanni/diagramme/issues/new)** – jede Rückmeldung hilft.
