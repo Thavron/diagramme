@@ -1,0 +1,101 @@
+<header class="flex items-center gap-2.5">
+  <div class="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-xs font-bold tracking-wide text-on-accent">PSP</div>
+  <div>
+    <h1 class="text-base leading-tight font-semibold">PSP-Generator</h1>
+    <p class="text-xs text-muted">Projektstrukturplan &amp; Gantt aus Text</p>
+  </div>
+  <a href="https://github.com/razavanni/diagramme" target="_blank" rel="noopener" title="Quellcode auf GitHub – Fragen &amp; Anmerkungen gern als Issue"
+    aria-label="GitHub-Repository öffnen" class="ml-auto rounded-md p-1.5 text-muted transition hover:bg-canvas hover:text-fg">
+    <svg viewBox="0 0 16 16" class="size-5 fill-current" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+  </a>
+</header>
+
+<div class="grid grid-cols-2 gap-1 rounded-lg bg-canvas p-1 text-sm">
+  @for (v of [['psp', 'Strukturplan'], ['gantt', 'Gantt-Diagramm']]; track v[0]) {
+    <button class="cursor-pointer rounded-md px-3 py-1.5 font-medium transition"
+      [class]="store.view() === v[0] ? 'bg-bg text-fg shadow-sm' : 'text-muted hover:text-fg'"
+      [attr.aria-pressed]="store.view() === v[0]" (click)="store.view.set($any(v[0]))">{{ v[1] }}</button>
+  }
+</div>
+
+@if (store.view() === 'psp') {
+  <div class="flex items-center justify-between gap-2 text-sm">
+    <span class="font-medium">Ausrichtung</span>
+    <div class="grid grid-cols-2 gap-1 rounded-lg bg-canvas p-1">
+      @for (o of [['tb', 'Oben → Unten'], ['lr', 'Links → Rechts']]; track o[0]) {
+        <button class="cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition"
+          [class]="store.orient() === o[0] ? 'bg-bg text-fg shadow-sm' : 'text-muted hover:text-fg'"
+          [attr.aria-pressed]="store.orient() === o[0]" (click)="store.orient.set($any(o[0]))">{{ o[1] }}</button>
+      }
+    </div>
+  </div>
+}
+
+@if (store.view() === 'gantt') {
+  <section class="flex flex-col gap-3 rounded-lg border border-border p-3 text-sm">
+    <label class="flex items-center justify-between gap-2">
+      <span class="font-medium">Projektstart</span>
+      <input type="date" class="rounded-md border border-border bg-bg px-2 py-1 text-sm outline-none focus:border-accent"
+        [value]="store.start()" (input)="store.start.set($any($event.target).value)">
+    </label>
+    <label class="flex cursor-pointer items-center justify-between gap-3">
+      <span>
+        <span class="font-medium">Nur Werktage</span><br>
+        <span class="text-xs text-muted">Wochenende ausblenden, Dauern zählen Mo–Fr</span>
+      </span>
+      <input type="checkbox" role="switch" class="peer sr-only" [checked]="store.workdays()" (change)="store.workdays.set($any($event.target).checked)">
+      <span class="relative h-5 w-9 shrink-0 rounded-full bg-box transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40
+        after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"></span>
+    </label>
+    <div>
+      <div class="mb-1.5 text-xs font-medium tracking-wide text-muted uppercase">Anzeigen</div>
+      <div class="flex flex-wrap gap-1.5">
+        @for (o of showOpts; track o[0]) {
+          <label class="flex cursor-pointer items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs select-none has-checked:border-accent has-checked:bg-accent/10 has-checked:text-accent">
+            <input type="checkbox" class="size-3.5 accent-accent" [checked]="store.show()[o[0]]" (change)="toggle(o[0], $any($event.target).checked)"> {{ o[1] }}
+          </label>
+        }
+      </div>
+    </div>
+  </section>
+}
+
+<div class="flex min-h-48 flex-1 flex-col gap-1.5">
+  <label for="input" class="text-xs font-medium tracking-wide text-muted uppercase">Eingabe</label>
+  <textarea id="input" spellcheck="false"
+    class="flex-1 resize-none rounded-lg border border-border bg-bg p-3 font-[Consolas,monospace] text-[13px] leading-relaxed whitespace-pre text-fg outline-none [tab-size:4] focus:border-accent focus:ring-2 focus:ring-accent/20"
+    [value]="store.text()" (input)="store.text.set($any($event.target).value)" (keydown)="onKey($event)"></textarea>
+</div>
+
+<details class="rounded-lg border border-border text-xs leading-relaxed text-muted [&_code]:rounded [&_code]:bg-canvas [&_code]:px-1 [&_code]:text-fg">
+  <summary class="cursor-pointer px-3 py-2 text-sm font-medium text-fg select-none">Hilfe zur Eingabe</summary>
+  <div class="space-y-1.5 px-3 pb-3">
+    <p>Eine Zeile = ein Punkt. <b>Tab</b> = eine Ebene tiefer, <b>Shift+Tab</b> = höher (auch für markierte Zeilen).</p>
+    <p><b>&gt;</b> am Zeilenanfang = Arbeitspaket (wird untereinander gezeichnet): <code>&gt; Paket A</code></p>
+    <p>Weitere Angaben optional mit <b>|</b> trennen, Reihenfolge egal:</p>
+    <ul class="list-disc space-y-1 pl-4">
+      <li>Verantwortlicher: <code>| Karl Klammer</code></li>
+      <li>Dauer: <code>| 5d</code> (<code>0d</code> = Meilenstein) – Kalendertage, mit „Nur Werktage“ Werktage</li>
+      <li>Im Strukturplan: Text anklicken = ändern, Kasten ziehen = verschieben (Rand = davor/dahinter, Mitte = darunter), <b>+</b> = neuer Unterpunkt, Stift = alle Angaben</li>
+      <li>Fester Start: <code>| ab Tag 5</code> – gilt auch, wenn ein Vorgänger dann noch nicht fertig ist (orange umrandet). Entsteht beim Verschieben im Gantt.</li>
+      <li>Vorgänger: <code>| nach 1.1, 1.2.3</code> (startet, wenn diese fertig sind)</li>
+      <li>Kürzel dahinter: <code>EE</code> = gleich enden (A 3d, B 2d <code>| nach 1.1 EE</code> → B startet an Tag 2, beide fertig an Tag 3),
+        <code>AA</code> = gleich anfangen, <code>AE</code> = enden, wenn Vorgänger anfängt</li>
+    </ul>
+    <p>PSP-Codes werden automatisch vergeben. Oberpunkte im Gantt ergeben sich aus ihren Unterpunkten.
+      Rot = kritischer Pfad: jede Verzögerung dort verschiebt das Projektende.</p>
+  </div>
+</details>
+
+<div class="flex flex-col gap-2 text-sm">
+  <div class="grid grid-cols-2 gap-2">
+    <button class="cursor-pointer rounded-lg bg-accent px-3 py-2 font-medium text-on-accent shadow-sm transition hover:opacity-90" (click)="saveImage.emit()">Als Bild (PNG)</button>
+    <button class="cursor-pointer rounded-lg bg-accent px-3 py-2 font-medium text-on-accent shadow-sm transition hover:opacity-90" title="Link mit dem ganzen Plan kopieren – wer ihn öffnet, sieht genau diesen Plan" (click)="share()">Link teilen</button>
+  </div>
+  <div class="grid grid-cols-2 gap-2">
+    <button class="cursor-pointer rounded-lg border border-border bg-bg px-3 py-2 transition hover:bg-canvas" title="Lädt project.json herunter und kopiert den Inhalt in die Zwischenablage" (click)="exportJson()">JSON exportieren</button>
+    <button class="cursor-pointer rounded-lg border border-border bg-bg px-3 py-2 transition hover:bg-canvas" (click)="jsonFile.click()">JSON importieren</button>
+  </div>
+  <p class="min-h-4 text-center text-xs text-accent" aria-live="polite">{{ note() }}</p>
+</div>
+<input #jsonFile type="file" accept=".json,application/json" hidden (change)="importJson(jsonFile)">

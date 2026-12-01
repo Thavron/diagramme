@@ -244,7 +244,12 @@ export function editPlan(text: string, op: PlanOp): string {
   const n = op.kind === 'add' ? null : old.get(op.code);
   if (op.kind !== 'add' && !n) throw new Error(`Punkt ${op.code} gibt es nicht`);
   const siblings = (x: PlanNode) => (x.parent ? x.parent.children : roots);
-  if (op.kind === 'update') Object.assign(n!, op.fields);
+  if (op.kind === 'update') {
+    // neuer Verantwortlicher gilt auch für direkte Unterpunkte, die noch keinen haben
+    const p = op.fields.person;
+    if (p && p !== n!.person) for (const c of n!.children) c.person ??= p;
+    Object.assign(n!, op.fields);
+  }
   else if (op.kind === 'add') {
     const p = op.parent == null ? null : old.get(op.parent);
     if (op.parent != null && !p) throw new Error(`Punkt ${op.parent} gibt es nicht`);

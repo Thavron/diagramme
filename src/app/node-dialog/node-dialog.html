@@ -1,0 +1,25 @@
+<dialog #dialog class="m-auto w-[min(440px,92vw)] rounded-xl border border-border bg-panel p-0 text-fg shadow-xl backdrop:bg-black/40" (close)="dlg.set(null)">
+  @for (d of dlg() ? [dlg()!] : []; track d) {
+    <form #f method="dialog" class="flex flex-col gap-3 p-5 text-sm" (submit)="save(f)">
+      <h2 class="text-base font-semibold">{{ d.code ? 'Punkt ' + d.code + ' bearbeiten' : d.parent ? 'Neuer Unterpunkt von ' + d.parent : 'Ersten Punkt anlegen' }}</h2>
+      <label class="flex flex-col gap-1"><span class="font-medium">Name</span>
+        <input name="name" required autofocus [value]="d.f.name" class="rounded-md border border-border bg-bg px-2.5 py-1.5 outline-none focus:border-accent"></label>
+      <label class="flex flex-col gap-1"><span class="font-medium">Verantwortlich</span>
+        <input name="person" [value]="d.f.person ?? ''" class="rounded-md border border-border bg-bg px-2.5 py-1.5 outline-none focus:border-accent"></label>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="flex flex-col gap-1"><span class="font-medium">Dauer in Tagen</span>
+          <input name="dur" type="number" min="0" step="1" placeholder="leer = Oberpunkt" [value]="d.f.dur ?? ''" class="rounded-md border border-border bg-bg px-2.5 py-1.5 outline-none focus:border-accent"></label>
+        <label class="flex flex-col gap-1"><span class="font-medium">Vorgänger</span>
+          <input name="after" placeholder="z. B. 1.1, 1.2 EE" [value]="d.f.after.join(', ')" class="rounded-md border border-border bg-bg px-2.5 py-1.5 outline-none focus:border-accent"></label>
+      </div>
+      <label class="flex items-center gap-2"><input type="checkbox" name="pkg" class="size-4 accent-accent" [checked]="d.f.pkg"> Arbeitspaket (wird untereinander gezeichnet)</label>
+      <div class="mt-2 flex items-center gap-2">
+        @if (d.code) {
+          <button type="button" class="cursor-pointer rounded-lg px-3 py-2 text-crit hover:bg-crit/10" (click)="remove()">Löschen</button>
+        }
+        <button type="button" class="ml-auto cursor-pointer rounded-lg border border-border bg-bg px-3 py-2 hover:bg-canvas" (click)="close()">Abbrechen</button>
+        <button class="cursor-pointer rounded-lg bg-accent px-4 py-2 font-medium text-on-accent hover:opacity-90">Speichern</button>
+      </div>
+    </form>
+  }
+</dialog>

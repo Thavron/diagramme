@@ -165,3 +165,17 @@ describe('editPlan', () => {
     expect(() => editPlan(T, { kind: 'move', code: '1', target: '1.2', where: 'into' })).toThrow('in sich selbst');
   });
 });
+
+describe('editPlan: Verantwortliche', () => {
+  const T = 'P\n\tA\n\t\tA1 | 1d\n\t\tA2 | Karl | 1d\n\t\t\tA2a | 1d\n\tB';
+  it('gibt einen neuen Verantwortlichen an direkte Unterpunkte ohne eigenen weiter', () => {
+    expect(editPlan(T, { kind: 'update', code: '1.1', fields: { person: 'Anna' } })).toBe(
+      'P\n\tA | Anna\n\t\tA1 | Anna | 1d\n\t\tA2 | Karl | 1d\n\t\t\tA2a | 1d\n\tB',
+    );
+  });
+  it('lässt Unterpunkte beim Umbenennen oder Entfernen des Verantwortlichen in Ruhe', () => {
+    const t = 'P\n\tA | Anna\n\t\tA1 | 1d';
+    expect(editPlan(t, { kind: 'update', code: '1.1', fields: { name: 'X' } })).toBe('P\n\tX | Anna\n\t\tA1 | 1d');
+    expect(editPlan(t, { kind: 'update', code: '1.1', fields: { person: undefined } })).toBe('P\n\tA\n\t\tA1 | 1d');
+  });
+});

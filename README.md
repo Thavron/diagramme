@@ -11,7 +11,7 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?logo=tailwindcss&logoColor=white)
 [![Issues](https://img.shields.io/github/issues/razavanni/diagramme)](https://github.com/razavanni/diagramme/issues)
 
-[Funktionen](#funktionen) · [So geht's](#so-gehts) · [Eingabe](#eingabe) · [JSON](#json-format) · [Entwicklung](#entwicklung) · [Feedback](#fragen--anmerkungen)
+[Funktionen](#funktionen) · [So geht's](#so-gehts) · [Teilen](#per-link-teilen) · [Eingabe](#eingabe) · [JSON](#json-format) · [Entwicklung](#entwicklung) · [Feedback](#fragen--anmerkungen)
 
 <img src="docs/gantt.png" alt="Gantt-Diagramm mit kritischem Pfad" width="900">
 
@@ -43,9 +43,10 @@
 <tr>
 <td valign="top">
 
-### Export
+### Teilen & Export
+- **Link teilen:** ein Klick kopiert einen Link mit dem ganzen Plan – wer ihn öffnet, sieht genau diesen Plan
 - Als Bild speichern (PNG)
-- JSON exportieren und wieder importieren
+- JSON exportieren (Download **und** Zwischenablage) und wieder importieren
 
 </td>
 <td valign="top">
@@ -68,7 +69,16 @@
 1. **[Seite öffnen](https://razavanni.github.io/diagramme/)** – ein Beispielprojekt ist schon eingetragen.
 2. **Links den Plan tippen** – eine Zeile pro Punkt, mit **Tab** eine Ebene tiefer.
 3. **Oben umschalten** zwischen Strukturplan und Gantt-Diagramm.
-4. **Als Bild speichern** und ins Dokument einfügen – oder als JSON sichern, um später weiterzuarbeiten.
+4. **Als Bild speichern** und ins Dokument einfügen, per **Link teilen** an die Gruppe oder die Lehrkraft schicken – oder als JSON sichern, um später weiterzuarbeiten.
+
+## Per Link teilen
+
+**Link teilen** kopiert eine Adresse wie `https://razavanni.github.io/diagramme/#plan=jZPNa4NAEMX…` in die Zwischenablage.
+Wer sie öffnet, bekommt den kompletten Plan inklusive Projektstart und Werktage-Einstellung.
+
+> [!NOTE]
+> Der Plan steckt komprimiert im Link selbst (hinter dem `#`). Dieser Teil wird vom Browser nie an einen Server geschickt – es wird nichts hochgeladen oder gespeichert.
+> Hat der Empfänger schon einen eigenen Plan, fragt die Seite vorher, ob er ersetzt werden soll.
 
 ## Eingabe
 
@@ -103,6 +113,8 @@ Projektleitung | Toni Teilzeit
 Der **kritische Pfad** sind alle Pakete, bei denen jede Verzögerung das Projektende verschiebt.
 
 ## JSON-Format
+
+**JSON exportieren** lädt `project.json` herunter und legt denselben Inhalt zusätzlich in die Zwischenablage, z. B. zum direkten Einfügen in eine Nachricht.
 
 <details>
 <summary>Beispiel anzeigen</summary>
@@ -152,9 +164,15 @@ npm run build    # Build nach dist/diagramme/browser
 
 | Datei | Inhalt |
 |---|---|
-| [`src/app/plan.ts`](src/app/plan.ts) | Logik ohne Angular: Parser, Terminplanung, kritischer Pfad, Kalender, JSON |
-| [`src/app/plan.spec.ts`](src/app/plan.spec.ts) | Tests dazu |
-| [`src/app/app.ts`](src/app/app.ts) · [`app.html`](src/app/app.html) | Oberfläche |
+| [`src/app/plan.ts`](src/app/plan.ts) | Logik ohne Angular: Parser, Terminplanung, kritischer Pfad, Kalender, Änderungen im Plan, JSON |
+| [`src/app/share.ts`](src/app/share.ts) | Plan ↔ Teilen-Link (komprimiert, base64url) |
+| [`src/app/store.ts`](src/app/store.ts) | `PlanStore`: gemeinsamer Zustand aller Komponenten, Speichern im Browser, Import, Teilen |
+| [`src/app/app.ts`](src/app/app.ts) | Layout: Seitenleiste, Trennleiste, Zeichenfläche, PNG-Export |
+| [`src/app/editor/`](src/app/editor) | Seitenleiste: Ansicht, Einstellungen, Texteingabe, Hilfe, Export/Import/Teilen |
+| [`src/app/psp/`](src/app/psp) | Projektstrukturplan inkl. Bearbeiten und Drag & Drop |
+| [`src/app/node-dialog/`](src/app/node-dialog) | Dialog zum Anlegen, Bearbeiten und Löschen eines Punkts |
+| [`src/app/gantt/`](src/app/gantt) | Gantt-Diagramm inkl. Balken ziehen |
+| `*.spec.ts` | Tests (Vitest) |
 | [`src/styles.css`](src/styles.css) | Farbthema (hell/dunkel) |
 
 Jeder Push auf `main` wird per [GitHub Action](.github/workflows/pages.yml) getestet, gebaut und auf GitHub Pages veröffentlicht.

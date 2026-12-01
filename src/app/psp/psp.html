@@ -1,0 +1,117 @@
+<div data-export class="mx-auto w-max p-8">
+  <ng-container *ngTemplateOutlet="store.orient() === 'lr' ? lrlist : hlist; context: { $implicit: tree(), nested: false }" />
+  @if (!tree().length) {
+    <button type="button" class="cursor-pointer rounded-lg border-2 border-dashed border-box px-6 py-4 text-sm text-muted hover:border-accent hover:text-accent" (click)="dialog().openAdd(null)">+ Ersten Punkt anlegen</button>
+  }
+</div>
+
+<app-node-dialog />
+
+<!-- Kasten: oberste Ebene gefüllt, zweite Ebene mit Akzentkante -->
+<!-- Text anklicken = direkt ändern, Kasten ziehen = verschieben, + / Stift beim Darüberfahren -->
+<ng-template #box let-it let-vert="vert" let-wide="wide" let-axis="axis">
+  <div class="group relative max-w-[200px] min-w-[120px] rounded-lg border wrap-break-word transition-shadow"
+    [class]="(it.level === 0 ? 'border-accent bg-accent text-on-accent' : 'border-box bg-bg') +
+      (it.level === 1 && !vert ? ' border-t-[3px] border-t-accent' : '') +
+      (vert ? ' px-2.5 py-1 text-left' : ' px-3 py-2 text-center') +
+      (wide ? ' min-w-[max(120px,60%)]' : '') +
+      ' ' + dropCls(it.code, axis) + (drag() === it.code ? ' opacity-40' : '')"
+    [attr.draggable]="editing() !== it.code"
+    (dragstart)="dragStart($event, it.code)" (dragend)="dragEnd()" (dragover)="dragOver($event, it.code, axis)" (drop)="dropOn($event)">
+    <div class="cursor-text rounded text-sm leading-snug font-semibold outline-none focus:ring-2 focus:ring-accent/40"
+      contenteditable="true" spellcheck="false" title="Klicken zum Ändern" [textContent]="it.n.name"
+      (focus)="editing.set(it.code)" (blur)="commitInline($any($event.target), it, 'name')" (keydown)="inlineKey($event, it.n.name)"></div>
+    @if (it.n.person) {
+      <div class="cursor-text rounded text-xs outline-none focus:ring-2 focus:ring-accent/40" [class]="it.level === 0 ? 'text-on-accent/85' : 'text-fg/80'"
+        contenteditable="true" spellcheck="false" title="Klicken zum Ändern (leer = entfernen)" [textContent]="it.n.person"
+        (focus)="editing.set(it.code)" (blur)="commitInline($any($event.target), it, 'person')" (keydown)="inlineKey($event, it.n.person)"></div>
+    }
+    <div class="mt-0.5 text-[11px]" [class]="it.level === 0 ? 'text-on-accent/70' : 'text-muted'">PSP-Code {{ it.code }}</div>
+    <!-- no-export: taucht im PNG nicht auf -->
+    <div class="no-export absolute -top-3 right-1 flex gap-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+      <button type="button" title="Unterpunkt anlegen" aria-label="Unterpunkt anlegen" (click)="dialog().openAdd(it.code)"
+        class="grid size-6 cursor-pointer place-items-center rounded-full border border-border bg-bg text-sm leading-none text-fg shadow-sm hover:bg-accent hover:text-on-accent">+</button>
+      <button type="button" title="Alle Angaben bearbeiten" aria-label="Alle Angaben bearbeiten" (click)="dialog().openEdit(it.code, it.n)"
+        class="grid size-6 cursor-pointer place-items-center rounded-full border border-border bg-bg text-fg shadow-sm hover:bg-accent hover:text-on-accent">
+        <svg viewBox="0 0 16 16" class="size-3 fill-current" aria-hidden="true"><path d="M11.1 1.3a1.5 1.5 0 0 1 2.1 0l1.5 1.5a1.5 1.5 0 0 1 0 2.1l-8.4 8.4-3.6.9.9-3.6 7.5-7.5zM10 4.5l-6.3 6.3-.4 1.8 1.8-.4L11.5 6 10 4.5z"/></svg>
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- Links→Rechts: Ebenen als Spalten, Kinder untereinander; senkrechte Linie links über alle Geschwister,
+     je ein Strich nach rechts zur Mitte des Kastens (Pakete werden hier nicht extra behandelt) -->
+<ng-template #lrlist let-items let-nested="nested">
+  <ul class="flex flex-col">
+    @for (it of items; track it.code) {
+      <li class="relative flex items-center py-1" [class.pl-5]="nested">
+        @if (nested) {
+          @if (!$first) { <span class="absolute top-0 left-0 h-1/2 border-l border-line"></span> }
+          @if (!$last) { <span class="absolute top-1/2 left-0 h-1/2 border-l border-line"></span> }
+          <span class="absolute top-1/2 left-0 w-5 border-t border-line"></span>
+        }
+        <ng-container *ngTemplateOutlet="box; context: { $implicit: it, axis: 'y' }" />
+        @if (it.all.length) {
+          <div class="relative pl-5">
+            <span class="absolute top-1/2 left-0 w-5 border-t border-line"></span>
+            <ng-container *ngTemplateOutlet="lrlist; context: { $implicit: it.all, nested: true }" />
+          </div>
+        }
+      </li>
+    }
+  </ul>
+</ng-template>
+
+<!-- waagrechte Reihe: Linie oben über alle Geschwister, je ein Strich nach unten zur Mitte des Kastens -->
+<ng-template #hlist let-items let-nested="nested">
+  <ul class="relative flex justify-center" [class.pt-5]="nested">
+    @if (nested) { <span class="absolute top-0 left-1/2 h-5 border-l border-line"></span> }
+    @for (it of items; track it.code) {
+      <li class="relative flex flex-col items-center px-2" [class.pt-5]="nested">
+        @if (nested) {
+          @if (!$first) { <span class="absolute top-0 right-1/2 w-1/2 border-t border-line"></span> }
+          @if (!$last) { <span class="absolute top-0 left-1/2 w-1/2 border-t border-line"></span> }
+          <span class="absolute top-0 left-1/2 h-5 border-l border-line"></span>
+        }
+        @if (it.vert.length && !it.horiz.length) {
+          <!-- nur Pakete darunter: Stamm am linken Rand statt in der Mitte -> kein doppelter Platzbedarf -->
+          <div class="flex flex-col items-start">
+            <ng-container *ngTemplateOutlet="box; context: { $implicit: it, wide: true, axis: 'x' }" />
+            <ng-container *ngTemplateOutlet="vlist; context: { $implicit: it.vert, mode: 'unit' }" />
+          </div>
+        } @else {
+          <ng-container *ngTemplateOutlet="box; context: { $implicit: it, axis: 'x' }" />
+          @if (it.vert.length) {
+            <!-- Pakete + waagrechte Reihe: zwei gleich breite Spalten, Liste rechts -> Stamm genau unter der Mitte -->
+            <div class="relative grid grid-cols-[1fr_1fr] pt-3">
+              <span class="absolute top-0 left-1/2 h-3 border-l border-line"></span>
+              <div class="col-start-2">
+                <ng-container *ngTemplateOutlet="vlist; context: { $implicit: it.vert, mode: 'center', more: it.horiz.length > 0 }" />
+              </div>
+            </div>
+          }
+          @if (it.horiz.length) {
+            <ng-container *ngTemplateOutlet="hlist; context: { $implicit: it.horiz, nested: true }" />
+          }
+        }
+      </li>
+    }
+  </ul>
+</ng-template>
+
+<!-- senkrechte Liste (Arbeitspakete) -->
+<ng-template #vlist let-items let-mode="mode" let-more="more">
+  <ul class="relative" [class]="mode === 'unit' ? 'pt-3 pl-5' : mode === 'nested' ? 'pt-1 pl-5' : ''">
+    @if (mode !== 'center') { <span class="absolute top-0 left-5 border-l border-line" [class]="mode === 'unit' ? 'h-3' : 'h-1'"></span> }
+    @for (it of items; track it.code) {
+      <li class="relative pt-2 pl-5">
+        <span class="absolute top-0 left-0 border-l border-line" [class]="!$last || more ? 'h-full' : 'h-[calc(8px+1em)]'"></span>
+        <span class="absolute top-[calc(8px+1em)] left-0 w-5 border-t border-line"></span>
+        <ng-container *ngTemplateOutlet="box; context: { $implicit: it, vert: true, axis: 'y' }" />
+        @if (it.vert.length) {
+          <ng-container *ngTemplateOutlet="vlist; context: { $implicit: it.vert, mode: 'nested' }" />
+        }
+      </li>
+    }
+  </ul>
+</ng-template>
