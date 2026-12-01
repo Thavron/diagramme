@@ -227,6 +227,56 @@ export function toText(items: unknown, depth = 0): string {
     .join('\n');
 }
 
+// ---------- Änderungen direkt im Plan ----------
+export type NodeFields = Pick<PlanNode, 'name' | 'person' | 'dur' | 'pkg' | 'after' | 'min'>;
+export type PlanOp =
+  | { kind: 'update'; code: string; fields: Partial<NodeFields> }
+  | { kind: 'add'; parent: string | null; fields: NodeFields }
+  | { kind: 'remove'; code: string }
+  | { kind: 'move'; code: string; target: string; where: 'before' | 'after' | 'into' };
+
+// Ändert den Baum und schreibt den Text neu. Weil sich PSP-Codes dabei verschieben können, werden alle
+// "nach"-Verweise auf die neuen Codes umgeschrieben; Verweise auf gelöschte Punkte fallen weg.
+// Der Text wird dabei vereinheitlicht (Tabs, Feld-Reihenfolge, leere Zeilen weg).
+export function editPlan(text: string, op: PlanOp): string {
+  const roots = parse(text);
+  const old = new Map(flatten(roots).map((n) => [n.code!, n]));
+  const n = op.kind === 'add' ? null : old.get(op.code);
+  if (op.kind !== 'add' && !n) throw new Error(`Punkt ${op.code} gibt es nicht`);
+  const siblings = (x: PlanNode) => (x.parent ? x.parent.children : roots);
+  if (op.kind === 'update') Object.assign(n!, op.fields);
+  else if (op.kind === 'add') {
+    const p = op.parent == null ? null : old.get(op.parent);
+    if (op.parent != null && !p) throw new Error(`Punkt ${op.parent} gibt es nicht`);
+    (p ? p.children : roots).push({ ...op.fields, children: [], parent: p ?? null, line: -1 });
+  } else if (op.kind === 'remove') siblings(n!).splice(siblings(n!).indexOf(n!), 1);
+  else {
+    const t = old.get(op.target);
+    if (!t) throw new Error(`Punkt ${op.target} gibt es nicht`);
+    for (let a: PlanNode | null = t; a; a = a.parent)
+      if (a === n) throw new Error('Ein Punkt kann nicht in sich selbst verschoben werden');
+    siblings(n!).splice(siblings(n!).indexOf(n!), 1);
+    if (op.where === 'into') {
+      t.children.push(n!);
+      n!.parent = t;
+    } else {
+      const s = siblings(t);
+      s.splice(s.indexOf(t) + (op.where === 'after' ? 1 : 0), 0, n!);
+      n!.parent = t.parent;
+    }
+  }
+  const rows = flatten(roots); // vergibt die neuen Codes
+  const alive = new Set(rows);
+  for (const r of rows)
+    r.after = r.after.flatMap((tok) => {
+      const [c, rel] = tok.split(' ');
+      const p = old.get(c);
+      if (!p) return [tok]; // war schon vorher kein gültiger Verweis: unverändert lassen
+      return alive.has(p) ? [rel ? `${p.code} ${rel}` : p.code!] : [];
+    });
+  return toText(roots.map(toData));
+}
+
 export const SAMPLE = `Projektleitung | Toni Teilzeit
 \tAnalyse
 \t\t> Anforderungen aufnehmen | 3d

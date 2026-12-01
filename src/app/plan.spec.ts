@@ -1,4 +1,4 @@
-import { calendar, editLine, flatten, parse, SAMPLE, schedule, toData, toText } from './plan';
+import { calendar, editLine, editPlan, flatten, parse, SAMPLE, schedule, toData, toText } from './plan';
 
 const days = (start: string, n: number, workdays: boolean) =>
   calendar(new Date(start + 'T00:00'), n, workdays).map((d) => d.getDate());
@@ -133,5 +133,35 @@ describe('editLine', () => {
   it('trifft die richtige Zeile', () => {
     expect(parse(text)[0].children[1].line).toBe(2);
     expect(editLine(text, 2, 'dur', 2)).toBe('P\n\t> Paket A | Karl | 5d | nach 1.2\n\tB | 2d');
+  });
+});
+
+describe('editPlan', () => {
+  const T = 'P\n\tA | 1d\n\tB | 2d | nach 1.1\n\tC | 1d | nach 1.2';
+  it('ändert Felder', () => {
+    expect(editPlan(T, { kind: 'update', code: '1.2', fields: { name: 'X', person: 'Karl' } })).toBe(
+      'P\n\tA | 1d\n\tX | Karl | 2d | nach 1.1\n\tC | 1d | nach 1.2',
+    );
+  });
+  it('legt an', () => {
+    const fields = { name: 'D', pkg: true, dur: 3, after: ['1.3'] };
+    expect(editPlan(T, { kind: 'add', parent: '1', fields })).toBe(T + '\n\t> D | 3d | nach 1.3');
+  });
+  it('löscht und entfernt Verweise darauf', () => {
+    expect(editPlan(T, { kind: 'remove', code: '1.1' })).toBe('P\n\tB | 2d\n\tC | 1d | nach 1.1');
+  });
+  it('verschiebt und schreibt Verweise auf neue Codes um', () => {
+    expect(editPlan(T, { kind: 'move', code: '1.2', target: '1.1', where: 'before' })).toBe(
+      'P\n\tB | 2d | nach 1.2\n\tA | 1d\n\tC | 1d | nach 1.1',
+    );
+    expect(editPlan(T, { kind: 'move', code: '1.3', target: '1.1', where: 'into' })).toBe(
+      'P\n\tA | 1d\n\t\tC | 1d | nach 1.2\n\tB | 2d | nach 1.1',
+    );
+  });
+  it('behält Beziehungskürzel und lehnt Verschieben in sich selbst ab', () => {
+    expect(editPlan('P\n\tA | 1d\n\tB | 1d | nach 1.1 EE', { kind: 'move', code: '1.1', target: '1.2', where: 'after' })).toBe(
+      'P\n\tB | 1d | nach 1.2 EE\n\tA | 1d',
+    );
+    expect(() => editPlan(T, { kind: 'move', code: '1', target: '1.2', where: 'into' })).toThrow('in sich selbst');
   });
 });

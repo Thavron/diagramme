@@ -1,10 +1,23 @@
-import { Component, computed, effect, ElementRef, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { toPng } from 'html-to-image';
 import {
   calendar,
   editLine,
+  editPlan,
   flatten,
+  NodeFields,
+  PlanOp,
   parse,
   PlanNode,
   SAMPLE,
@@ -88,6 +101,14 @@ export class App {
     ['crit', 'Kritischer Pfad'],
   ];
   private readonly out = viewChild.required<ElementRef<HTMLElement>>('out');
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly injector = inject(Injector);
+
+  // Bearbeiten direkt im Strukturplan
+  readonly editing = signal<string | null>(null); // Code des Kastens, dessen Text gerade bearbeitet wird
+  readonly drag = signal<string | null>(null); // Code des gezogenen Kastens
+  readonly drop = signal<{ code: string; where: 'before' | 'after' | 'into' } | null>(null);
+  readonly dlg = signal<{ code: string | null; parent: string | null; f: NodeFields } | null>(null);
 
   readonly tree = computed(() => parse(this.text()).map((n, i) => tree(n, `${i + 1}`, false)));
 
@@ -195,6 +216,123 @@ export class App {
     this.show.update((s) => ({ ...s, [k]: on }));
   }
 
+  private edit(op: PlanOp) {
+    try {
+      this.text.set(editPlan(this.text(), op));
+    } catch (err) {
+      alert((err as Error).message);
+    }
+  }
+
+  // Text im Kasten: Enter/Klick daneben = übernehmen, Esc = verwerfen
+  commitInline(el: HTMLElement, it: TreeItem, key: 'name' | 'person') {
+    this.editing.set(null);
+    const v = (el.textContent ?? '').trim(),
+      old = it.n[key] ?? '';
+    if (v === old) return;
+    if (key === 'name' && !v) {
+      el.textContent = old; // Name ist Pflicht
+      return;
+    }
+    this.edit({ kind: 'update', code: it.code, fields: { [key]: v || undefined } });
+  }
+
+  inlineKey(e: KeyboardEvent, old: string) {
+    const el = e.target as HTMLElement;
+    if (e.key === 'Escape') el.textContent = old;
+    if (e.key === 'Enter' || e.key === 'Escape') {
+      e.preventDefault();
+      el.blur();
+    }
+  }
+
+  // Kasten ziehen: Rand (25 %) = davor/dahinter einsortieren, Mitte = als Unterpunkt
+  dragStart(e: DragEvent, code: string) {
+    this.drag.set(code);
+    e.dataTransfer!.effectAllowed = 'move';
+    e.dataTransfer!.setData('text/plain', code);
+  }
+
+  dragOver(e: DragEvent, code: string, axis: 'x' | 'y') {
+    const from = this.drag();
+    if (!from || code === from || code.startsWith(from + '.')) return; // nicht in sich selbst
+    e.preventDefault();
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const t = axis === 'x' ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height;
+    const where = t < 0.25 ? 'before' : t > 0.75 ? 'after' : 'into';
+    const d = this.drop();
+    if (d?.code !== code || d.where !== where) this.drop.set({ code, where });
+  }
+
+  dropOn(e: DragEvent) {
+    e.preventDefault();
+    const d = this.drop(),
+      from = this.drag();
+    if (d && from) this.edit({ kind: 'move', code: from, target: d.code, where: d.where });
+    this.dragEnd();
+  }
+
+  dragEnd() {
+    this.drag.set(null);
+    this.drop.set(null);
+  }
+
+  // Markierung, wo der gezogene Kasten landen würde
+  dropCls(code: string, axis: 'x' | 'y') {
+    const d = this.drop();
+    if (d?.code !== code) return 'shadow-sm';
+    if (d.where === 'into') return 'ring-2 ring-accent ring-offset-2 ring-offset-canvas';
+    return {
+      xbefore: 'shadow-[-6px_0_0_0_var(--color-accent)]',
+      xafter: 'shadow-[6px_0_0_0_var(--color-accent)]',
+      ybefore: 'shadow-[0_-6px_0_0_var(--color-accent)]',
+      yafter: 'shadow-[0_6px_0_0_var(--color-accent)]',
+    }[axis + d.where];
+  }
+
+  openAdd(it: TreeItem | null) {
+    this.openDialog({
+      code: null,
+      parent: it?.code ?? null,
+      f: { name: '', pkg: !!it, after: [] },
+    });
+  }
+
+  openEdit({ code, n }: TreeItem) {
+    const { name, person, dur, pkg, after, min } = n;
+    this.openDialog({ code, parent: null, f: { name, person, dur, pkg, after, min } });
+  }
+
+  private openDialog(d: NonNullable<ReturnType<typeof this.dlg>>) {
+    this.dlg.set(d);
+    afterNextRender(() => this.dialog().nativeElement.showModal(), { injector: this.injector }); // erst wenn das Formular steht
+  }
+
+  saveDialog(form: HTMLFormElement) {
+    const d = this.dlg(),
+      fd = new FormData(form),
+      get = (k: string) => String(fd.get(k) ?? '').trim();
+    if (!d || !get('name')) return;
+    const fields: NodeFields = {
+      name: get('name'),
+      person: get('person') || undefined,
+      dur: get('dur') === '' ? undefined : Math.max(0, Math.round(+get('dur'))),
+      pkg: fd.get('pkg') === 'on',
+      after: get('after') ? parse('x | nach ' + get('after'))[0].after : [], // gleiche Schreibweise wie im Text
+      min: d.f.min,
+    };
+    this.edit(
+      d.code ? { kind: 'update', code: d.code, fields } : { kind: 'add', parent: d.parent, fields },
+    );
+  }
+
+  removeDialog() {
+    const d = this.dlg();
+    if (!d?.code || !confirm(`„${d.f.name}“ mit allen Unterpunkten löschen?`)) return;
+    this.edit({ kind: 'remove', code: d.code });
+    this.dialog().nativeElement.close();
+  }
+
   // Tab = eine Ebene tiefer, Shift+Tab = höher (auch für markierte Zeilen)
   onKey(e: KeyboardEvent) {
     if (e.key !== 'Tab') return;
@@ -274,6 +412,7 @@ export class App {
         backgroundColor: getComputedStyle(this.out().nativeElement).backgroundColor,
         width: el.scrollWidth,
         height: el.scrollHeight,
+        filter: (node) => !(node as HTMLElement).classList?.contains('no-export'),
       });
       this.download(url, this.view() === 'gantt' ? 'gantt.png' : 'projektstrukturplan.png');
     } catch (err) {

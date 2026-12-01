@@ -79,6 +79,7 @@
         <ul class="list-disc space-y-1 pl-4">
           <li>Verantwortlicher: <code>| Karl Klammer</code></li>
           <li>Dauer: <code>| 5d</code> (<code>0d</code> = Meilenstein) – Kalendertage, mit „Nur Werktage“ Werktage</li>
+          <li>Im Strukturplan: Text anklicken = ändern, Kasten ziehen = verschieben (Rand = davor/dahinter, Mitte = darunter), <b>+</b> = neuer Unterpunkt, Stift = alle Angaben</li>
           <li>Fester Start: <code>| ab Tag 5</code> – gilt auch, wenn ein Vorgänger dann noch nicht fertig ist (orange umrandet). Entsteht beim Verschieben im Gantt.</li>
           <li>Vorgänger: <code>| nach 1.1, 1.2.3</code> (startet, wenn diese fertig sind)</li>
           <li>Kürzel dahinter: <code>EE</code> = gleich enden (A 3d, B 2d <code>| nach 1.1 EE</code> → B startet an Tag 2, beide fertig an Tag 3),
@@ -107,6 +108,9 @@
     @if (view() === 'psp') {
       <div class="mx-auto w-max p-8">
         <ng-container *ngTemplateOutlet="orient() === 'lr' ? lrlist : hlist; context: { $implicit: tree(), nested: false }" />
+        @if (!tree().length) {
+          <button type="button" class="cursor-pointer rounded-lg border-2 border-dashed border-box px-6 py-4 text-sm text-muted hover:border-accent hover:text-accent" (click)="openAdd(null)">+ Ersten Punkt anlegen</button>
+        }
       </div>
     } @else {
       @let g = gantt();
@@ -175,18 +179,64 @@
       </div>
     }
   </main>
+
+  <!-- Dialog: Punkt anlegen oder alle Angaben bearbeiten -->
+  <dialog #dialog class="m-auto w-[min(440px,92vw)] rounded-xl border border-border bg-panel p-0 text-fg shadow-xl backdrop:bg-black/40" (close)="dlg.set(null)">
+    @for (d of dlg() ? [dlg()!] : []; track d) {
+      <form #f method="dialog" class="flex flex-col gap-3 p-5 text-sm" (submit)="saveDialog(f)">
+        <h2 class="text-base font-semibold">{{ d.code ? 'Punkt ' + d.code + ' bearbeiten' : d.parent ? 'Neuer Unterpunkt von ' + d.parent : 'Ersten Punkt anlegen' }}</h2>
+        <label class="flex flex-col gap-1"><span class="font-medium">Name</span>
+          <input name="name" required autofocus [value]="d.f.name" class="rounded-md border border-border bg-bg px-2.5 py-1.5 outline-none focus:border-accent"></label>
+        <label class="flex flex-col gap-1"><span class="font-medium">Verantwortlich</span>
+          <input name="person" [value]="d.f.person ?? ''" class="rounded-md border border-border bg-bg px-2.5 py-1.5 outline-none focus:border-accent"></label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1"><span class="font-medium">Dauer in Tagen</span>
+            <input name="dur" type="number" min="0" step="1" placeholder="leer = Oberpunkt" [value]="d.f.dur ?? ''" class="rounded-md border border-border bg-bg px-2.5 py-1.5 outline-none focus:border-accent"></label>
+          <label class="flex flex-col gap-1"><span class="font-medium">Vorgänger</span>
+            <input name="after" placeholder="z. B. 1.1, 1.2 EE" [value]="d.f.after.join(', ')" class="rounded-md border border-border bg-bg px-2.5 py-1.5 outline-none focus:border-accent"></label>
+        </div>
+        <label class="flex items-center gap-2"><input type="checkbox" name="pkg" class="size-4 accent-accent" [checked]="d.f.pkg"> Arbeitspaket (wird untereinander gezeichnet)</label>
+        <div class="mt-2 flex items-center gap-2">
+          @if (d.code) {
+            <button type="button" class="cursor-pointer rounded-lg px-3 py-2 text-crit hover:bg-crit/10" (click)="removeDialog()">Löschen</button>
+          }
+          <button type="button" class="ml-auto cursor-pointer rounded-lg border border-border bg-bg px-3 py-2 hover:bg-canvas" (click)="dialog.close()">Abbrechen</button>
+          <button class="cursor-pointer rounded-lg bg-accent px-4 py-2 font-medium text-on-accent hover:opacity-90">Speichern</button>
+        </div>
+      </form>
+    }
+  </dialog>
 </div>
 
 <!-- Kasten: oberste Ebene gefüllt, zweite Ebene mit Akzentkante -->
-<ng-template #box let-it let-vert="vert" let-wide="wide">
-  <div class="max-w-[200px] min-w-[120px] rounded-lg border shadow-sm wrap-break-word"
+<!-- Text anklicken = direkt ändern, Kasten ziehen = verschieben, + / Stift beim Darüberfahren -->
+<ng-template #box let-it let-vert="vert" let-wide="wide" let-axis="axis">
+  <div class="group relative max-w-[200px] min-w-[120px] rounded-lg border wrap-break-word transition-shadow"
     [class]="(it.level === 0 ? 'border-accent bg-accent text-on-accent' : 'border-box bg-bg') +
       (it.level === 1 && !vert ? ' border-t-[3px] border-t-accent' : '') +
       (vert ? ' px-2.5 py-1 text-left' : ' px-3 py-2 text-center') +
-      (wide ? ' min-w-[max(120px,60%)]' : '')">
-    <div class="text-sm leading-snug font-semibold">{{ it.n.name }}</div>
-    @if (it.n.person) { <div class="text-xs" [class]="it.level === 0 ? 'text-on-accent/85' : 'text-fg/80'">{{ it.n.person }}</div> }
+      (wide ? ' min-w-[max(120px,60%)]' : '') +
+      ' ' + dropCls(it.code, axis) + (drag() === it.code ? ' opacity-40' : '')"
+    [attr.draggable]="editing() !== it.code"
+    (dragstart)="dragStart($event, it.code)" (dragend)="dragEnd()" (dragover)="dragOver($event, it.code, axis)" (drop)="dropOn($event)">
+    <div class="cursor-text rounded text-sm leading-snug font-semibold outline-none focus:ring-2 focus:ring-accent/40"
+      contenteditable="true" spellcheck="false" title="Klicken zum Ändern" [textContent]="it.n.name"
+      (focus)="editing.set(it.code)" (blur)="commitInline($any($event.target), it, 'name')" (keydown)="inlineKey($event, it.n.name)"></div>
+    @if (it.n.person) {
+      <div class="cursor-text rounded text-xs outline-none focus:ring-2 focus:ring-accent/40" [class]="it.level === 0 ? 'text-on-accent/85' : 'text-fg/80'"
+        contenteditable="true" spellcheck="false" title="Klicken zum Ändern (leer = entfernen)" [textContent]="it.n.person"
+        (focus)="editing.set(it.code)" (blur)="commitInline($any($event.target), it, 'person')" (keydown)="inlineKey($event, it.n.person)"></div>
+    }
     <div class="mt-0.5 text-[11px]" [class]="it.level === 0 ? 'text-on-accent/70' : 'text-muted'">PSP-Code {{ it.code }}</div>
+    <!-- no-export: taucht im PNG nicht auf -->
+    <div class="no-export absolute -top-3 right-1 flex gap-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+      <button type="button" title="Unterpunkt anlegen" aria-label="Unterpunkt anlegen" (click)="openAdd(it)"
+        class="grid size-6 cursor-pointer place-items-center rounded-full border border-border bg-bg text-sm leading-none text-fg shadow-sm hover:bg-accent hover:text-on-accent">+</button>
+      <button type="button" title="Alle Angaben bearbeiten" aria-label="Alle Angaben bearbeiten" (click)="openEdit(it)"
+        class="grid size-6 cursor-pointer place-items-center rounded-full border border-border bg-bg text-fg shadow-sm hover:bg-accent hover:text-on-accent">
+        <svg viewBox="0 0 16 16" class="size-3 fill-current" aria-hidden="true"><path d="M11.1 1.3a1.5 1.5 0 0 1 2.1 0l1.5 1.5a1.5 1.5 0 0 1 0 2.1l-8.4 8.4-3.6.9.9-3.6 7.5-7.5zM10 4.5l-6.3 6.3-.4 1.8 1.8-.4L11.5 6 10 4.5z"/></svg>
+      </button>
+    </div>
   </div>
 </ng-template>
 
@@ -201,7 +251,7 @@
           @if (!$last) { <span class="absolute top-1/2 left-0 h-1/2 border-l border-line"></span> }
           <span class="absolute top-1/2 left-0 w-5 border-t border-line"></span>
         }
-        <ng-container *ngTemplateOutlet="box; context: { $implicit: it }" />
+        <ng-container *ngTemplateOutlet="box; context: { $implicit: it, axis: 'y' }" />
         @if (it.all.length) {
           <div class="relative pl-5">
             <span class="absolute top-1/2 left-0 w-5 border-t border-line"></span>
@@ -227,11 +277,11 @@
         @if (it.vert.length && !it.horiz.length) {
           <!-- nur Pakete darunter: Stamm am linken Rand statt in der Mitte -> kein doppelter Platzbedarf -->
           <div class="flex flex-col items-start">
-            <ng-container *ngTemplateOutlet="box; context: { $implicit: it, wide: true }" />
+            <ng-container *ngTemplateOutlet="box; context: { $implicit: it, wide: true, axis: 'x' }" />
             <ng-container *ngTemplateOutlet="vlist; context: { $implicit: it.vert, mode: 'unit' }" />
           </div>
         } @else {
-          <ng-container *ngTemplateOutlet="box; context: { $implicit: it }" />
+          <ng-container *ngTemplateOutlet="box; context: { $implicit: it, axis: 'x' }" />
           @if (it.vert.length) {
             <!-- Pakete + waagrechte Reihe: zwei gleich breite Spalten, Liste rechts -> Stamm genau unter der Mitte -->
             <div class="relative grid grid-cols-[1fr_1fr] pt-3">
@@ -258,7 +308,7 @@
       <li class="relative pt-2 pl-5">
         <span class="absolute top-0 left-0 border-l border-line" [class]="!$last || more ? 'h-full' : 'h-[calc(8px+1em)]'"></span>
         <span class="absolute top-[calc(8px+1em)] left-0 w-5 border-t border-line"></span>
-        <ng-container *ngTemplateOutlet="box; context: { $implicit: it, vert: true }" />
+        <ng-container *ngTemplateOutlet="box; context: { $implicit: it, vert: true, axis: 'y' }" />
         @if (it.vert.length) {
           <ng-container *ngTemplateOutlet="vlist; context: { $implicit: it.vert, mode: 'nested' }" />
         }
