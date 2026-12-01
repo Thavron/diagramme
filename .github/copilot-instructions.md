@@ -38,7 +38,7 @@ Angular 21 (standalone Components, Signals, kein NgModule, **kein Router**), Tai
 | `src/app/editor/` | Seitenleiste: Ansicht, Einstellungen, Textfeld, Hilfe, Export/Import/Teilen, Versionsanzeige |
 | `src/app/psp/` | Strukturplan: Klick-Bearbeitung, Drag & Drop, Hover-Knöpfe (+ / Stift) |
 | `src/app/node-dialog/` | Dialog zum Anlegen, Bearbeiten, Löschen eines Punkts |
-| `src/app/gantt/` | Gantt-Diagramm (SVG im Template), Balken ziehen, + in leeren Zeilen |
+| `src/app/gantt/` | Gantt-Diagramm (SVG im Template), Balken ziehen, + in leeren Zeilen, Verantwortliche per Klick ändern |
 | `src/styles.css` | Nur Tailwind-Import und Farbthema (`@theme`, hell/dunkel) |
 
 **Der Plan-Text (`store.text`) ist die einzige Quelle der Wahrheit.** Jede Änderung – auch aus PSP oder Gantt – wird als
@@ -91,7 +91,9 @@ Projektleitung | Toni Teilzeit
 ## Fallstricke
 
 - **Kein Router einbauen**: der `#`-Teil der URL gehört dem Teilen-Link (`#plan=…`); ein Router setzt ihn zurück.
-- `contenteditable` im PSP: Text per `[textContent]` binden, nicht per `{{ }}` (der Browser ersetzt sonst Angulars Textknoten).
+- Direkt bearbeitbarer Text (PSP-Kasten, Gantt-Verantwortliche): `contenteditable` mit `[textContent]` binden, nicht per `{{ }}`
+  (der Browser ersetzt sonst Angulars Textknoten); übernehmen mit `store.commitText()`, Tasten mit `editKey`.
+  Im SVG geht das nur über `<foreignObject>` mit HTML darin.
 - Plan-Änderungen über `store.edit()` (eigener Undo-Schritt). Fortlaufende Änderungen (Ziehen) vorher `store.checkpoint()`.
 - Elemente, die nicht ins PNG sollen, bekommen die Klasse `no-export`; die zu exportierende Fläche hat `data-export`.
 - Das Gantt misst Textbreiten per Canvas (`measureText`) – nur im Browser, nicht in Tests.

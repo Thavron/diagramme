@@ -35,6 +35,16 @@ export function download(href: string, name: string) {
   a.click();
 }
 
+// Tasten in direkt bearbeitbarem Text (PSP-Kasten, Gantt): Enter = übernehmen, Esc = verwerfen
+export function editKey(e: KeyboardEvent, old: string) {
+  const el = e.target as HTMLElement;
+  if (e.key === 'Escape') el.textContent = old;
+  if (e.key === 'Enter' || e.key === 'Escape') {
+    e.preventDefault();
+    el.blur();
+  }
+}
+
 // Gemeinsamer Zustand aller Komponenten; wird im Browser gespeichert (localStorage)
 @Injectable({ providedIn: 'root' })
 export class PlanStore {
@@ -131,6 +141,17 @@ export class PlanStore {
     } catch (err) {
       alert((err as Error).message);
     }
+  }
+
+  // Direkt im Plan geänderter Text (contenteditable). Leerer Name wird verworfen, leerer Verantwortlicher entfernt.
+  commitText(el: HTMLElement, code: string, key: 'name' | 'person', old: string) {
+    const v = (el.textContent ?? '').trim();
+    if (v === old) return;
+    if (key === 'name' && !v) {
+      el.textContent = old; // Name ist Pflicht
+      return;
+    }
+    this.edit({ kind: 'update', code, fields: { [key]: v || undefined } });
   }
 
   // Inhalt für JSON-Export und Link

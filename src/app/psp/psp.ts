@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { parse, PlanNode } from '../plan';
-import { PlanStore } from '../store';
+import { editKey, PlanStore } from '../store';
 import { NodeDialog } from '../node-dialog/node-dialog';
 
 // Baum für die Anzeige: Pakete (">" oder unter einem Paket) untereinander, Rest nebeneinander
@@ -50,24 +50,10 @@ export class Psp {
   // Text im Kasten: Enter/Klick daneben = übernehmen, Esc = verwerfen
   commitInline(el: HTMLElement, it: TreeItem, key: 'name' | 'person') {
     this.editing.set(null);
-    const v = (el.textContent ?? '').trim(),
-      old = it.n[key] ?? '';
-    if (v === old) return;
-    if (key === 'name' && !v) {
-      el.textContent = old; // Name ist Pflicht
-      return;
-    }
-    this.store.edit({ kind: 'update', code: it.code, fields: { [key]: v || undefined } });
+    this.store.commitText(el, it.code, key, it.n[key] ?? '');
   }
 
-  inlineKey(e: KeyboardEvent, old: string) {
-    const el = e.target as HTMLElement;
-    if (e.key === 'Escape') el.textContent = old;
-    if (e.key === 'Enter' || e.key === 'Escape') {
-      e.preventDefault();
-      el.blur();
-    }
-  }
+  readonly inlineKey = editKey;
 
   // Kasten ziehen: Rand (25 %) = davor/dahinter einsortieren, Mitte = als Unterpunkt
   dragStart(e: DragEvent, code: string) {

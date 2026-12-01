@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { addBar, calendar, editLine, flatten, parse, PlanNode, schedule } from '../plan';
-import { PlanStore, today } from '../store';
+import { editKey, PlanStore, today } from '../store';
 
 const fmt = (d: Date) =>
   d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -13,6 +13,7 @@ const fmt = (d: Date) =>
 })
 export class Gantt {
   readonly store = inject(PlanStore);
+  readonly editKey = editKey;
 
   readonly chart = computed(() => {
     const all = flatten(parse(this.store.text()));

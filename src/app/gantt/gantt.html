@@ -68,7 +68,14 @@
             }
           }
           @if (row.kind && row.r.person && g.person) {
-            <text class="fill-muted text-[12px]" [attr.x]="row.x2 + 10" [attr.y]="row.m" dominant-baseline="central">{{ row.r.person }}</text>
+            <!-- HTML im SVG, damit der Name wie im Strukturplan per Klick bearbeitbar ist -->
+            <foreignObject [attr.x]="row.x2 + 6" [attr.y]="row.y" [attr.width]="g.W! - row.x2 - 6" [attr.height]="g.RH">
+              <div class="flex h-full items-center">
+                <span class="cursor-text rounded px-1 text-[12px] whitespace-nowrap text-muted outline-none hover:bg-canvas focus:bg-bg focus:text-fg focus:ring-2 focus:ring-accent/40"
+                  contenteditable="true" spellcheck="false" title="Klicken zum Ändern (leer = entfernen)" [textContent]="row.r.person"
+                  (blur)="store.commitText($any($event.target), row.r.code!, 'person', row.r.person!)" (keydown)="editKey($event, row.r.person!)"></span>
+              </div>
+            </foreignObject>
           }
         }
         <line class="stroke-box" x1="0" [attr.y1]="g.H" [attr.x2]="g.W" [attr.y2]="g.H" />

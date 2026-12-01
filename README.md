@@ -39,6 +39,7 @@
 - **Nur Werktage** – Wochenenden ausblenden
 - **Balken ziehen** zum Verschieben oder Verlängern – der Text passt sich an
 - Pakete ohne Dauer: in der Zeile auf das **+** klicken, schon steht dort ein 1-Tages-Balken
+- **Verantwortliche** neben den Balken per Klick direkt ändern (wie im Strukturplan)
 
 </td>
 </tr>
