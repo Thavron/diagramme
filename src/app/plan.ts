@@ -249,8 +249,7 @@ export function editPlan(text: string, op: PlanOp): string {
     const p = op.fields.person;
     if (p && p !== n!.person) for (const c of n!.children) c.person ??= p;
     Object.assign(n!, op.fields);
-  }
-  else if (op.kind === 'add') {
+  } else if (op.kind === 'add') {
     const p = op.parent == null ? null : old.get(op.parent);
     if (op.parent != null && !p) throw new Error(`Punkt ${op.parent} gibt es nicht`);
     (p ? p.children : roots).push({ ...op.fields, children: [], parent: p ?? null, line: -1 });

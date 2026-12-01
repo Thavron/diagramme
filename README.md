@@ -28,6 +28,7 @@
 - Ausrichtung **Oben → Unten** oder **Links → Rechts** – passt auch auf Hochformat-Seiten
 - Arbeitspakete werden platzsparend untereinander gezeichnet
 - **Direkt im Plan bearbeiten:** Text anklicken und ändern, mit **+** neue Unterpunkte anlegen, Kästen per Drag & Drop verschieben – Verweise wie `nach 1.2` werden automatisch angepasst
+- Ein neu eingetragener **Verantwortlicher** gilt auch für die direkten Unterpunkte, die noch keinen haben
 
 </td>
 <td width="50%" valign="top">
