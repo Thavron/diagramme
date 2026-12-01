@@ -29,12 +29,12 @@ export class Editor {
     this.store.show.update((s) => ({ ...s, [k]: on }));
   }
 
-    onKey(e: KeyboardEvent) {
+  onKey(e: KeyboardEvent) {
     const ta = e.target as HTMLTextAreaElement;
     const { value, selectionStart: s, selectionEnd: en } = ta;
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
-    const INDENT = '  ';
+    const INDENT = '\t'; // eine Ebene = ein Tab (oder 4 Leerzeichen), siehe parse() in plan.ts
 
     // Strg+X / Strg+C ohne Markierung: ganze Zeile
     if (mod && !e.shiftKey && (key === 'x' || key === 'c') && s === en) {
@@ -110,7 +110,7 @@ export class Editor {
       const [ls, le] = this.lineRange(value, s, en);
       const lines = value.slice(ls, le).split('\n');
       const out = e.shiftKey
-        ? lines.map((l) => l.replace(/^( {1,2}|\t)/, ''))
+        ? lines.map((l) => l.replace(/^(\t| {1,4})/, ''))
         : lines.map((l) => (l ? INDENT + l : l));
       const text = out.join('\n');
       this.replace(ta, ls, le, text);
