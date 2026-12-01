@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { addBar, calendar, editLine, flatten, parse, PlanNode, schedule } from '../plan';
 import { editKey, PlanStore, today } from '../store';
 
@@ -8,6 +9,7 @@ const fmt = (d: Date) =>
 // Gantt-Diagramm mit kritischem Pfad; Balken ziehen = verschieben, rechter Rand = Dauer
 @Component({
   selector: 'app-gantt',
+  imports: [NgTemplateOutlet],
   templateUrl: './gantt.html',
   host: { class: 'block' },
 })
@@ -101,9 +103,11 @@ export class Gantt {
   // Zeile ohne Balken: beim Darüberfahren erscheint ein + in der Spalte unter der Maus
   readonly hover = signal<{ code: string; col: number } | null>(null);
 
+  // Mausposition in SVG-Koordinaten umrechnen (berücksichtigt viewBox-Ausschnitt und Scrollen)
   private colAt(e: MouseEvent, X0: number, DW: number) {
-    const svg = (e.target as SVGElement).ownerSVGElement!.getBoundingClientRect();
-    return Math.max(0, Math.floor((e.clientX - svg.left - X0) / DW));
+    const svg = (e.target as SVGElement).ownerSVGElement!;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+    return Math.max(0, Math.floor((p.x - X0) / DW));
   }
 
   hoverAt(e: MouseEvent, code: string, X0: number, DW: number) {

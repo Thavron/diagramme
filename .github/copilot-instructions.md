@@ -38,7 +38,7 @@ Angular 21 (standalone Components, Signals, kein NgModule, **kein Router**), Tai
 | `src/app/editor/` | Seitenleiste: Ansicht, Einstellungen, Textfeld, Hilfe, Export/Import/Teilen, Versionsanzeige |
 | `src/app/psp/` | Strukturplan: Klick-Bearbeitung, Drag & Drop, Hover-Knöpfe (+ / Stift) |
 | `src/app/node-dialog/` | Dialog zum Anlegen, Bearbeiten, Löschen eines Punkts |
-| `src/app/gantt/` | Gantt-Diagramm (SVG im Template), Balken ziehen, + in leeren Zeilen, Verantwortliche per Klick ändern |
+| `src/app/gantt/` | Gantt-Diagramm (SVG im Template), Balken ziehen, + in leeren Zeilen, Verantwortliche per Klick ändern; vier SVGs (Ecke, Datumszeile, Vorgänge, Fläche) mit gleichen Koordinaten und eigener `viewBox`, damit Kopf und linke Spalten per `sticky` fixierbar sind (`store.pin`) |
 | `src/styles.css` | Nur Tailwind-Import und Farbthema (`@theme`, hell/dunkel) |
 
 **Der Plan-Text (`store.text`) ist die einzige Quelle der Wahrheit.** Jede Änderung – auch aus PSP oder Gantt – wird als
@@ -85,7 +85,7 @@ Projektleitung | Toni Teilzeit
 4. **JSON-Format**: neue Felder in `PlanData`, `toData` und `toText` (mit Prüfung) ergänzen. Alte Exporte mit deutschen
    Schlüsseln (`dauer`, `nach`, `kinder`, `paket`, `abTag`, `projektstart`, `nurWerktage`) müssen importierbar bleiben.
 5. **localStorage-Schlüssel** (`psp-input`, `psp-start`, `psp-view`, `psp-orient`, `psp-show`, `psp-workdays`,
-   `psp-editor-width`) nicht umbenennen, sonst verlieren Nutzer ihren Plan.
+   `psp-editor-width`, `psp-pin`) nicht umbenennen, sonst verlieren Nutzer ihren Plan.
 6. Im Browser prüfen (Dev-Server), nicht nur bauen.
 
 ## Fallstricke
@@ -96,6 +96,8 @@ Projektleitung | Toni Teilzeit
   Im SVG geht das nur über `<foreignObject>` mit HTML darin.
 - Plan-Änderungen über `store.edit()` (eigener Undo-Schritt). Fortlaufende Änderungen (Ziehen) vorher `store.checkpoint()`.
 - Elemente, die nicht ins PNG sollen, bekommen die Klasse `no-export`; die zu exportierende Fläche hat `data-export`.
+- Gantt: Mauspositionen per `getScreenCTM()` in SVG-Koordinaten umrechnen (die Teile haben verschobene `viewBox`-Werte).
+  Der gemeinsame Hintergrund liegt im `ng-template #bg`, dort SVG-Elemente mit `svg:`-Präfix schreiben.
 - Das Gantt misst Textbreiten per Canvas (`measureText`) – nur im Browser, nicht in Tests.
 - Komponenten-Styles haben ein Budget (4 kB Warnung / 8 kB Fehler) – ein weiterer Grund für reines Tailwind.
 - Der Angular-Dev-Server liefert neu angelegte Dateien in `public/` erst nach Neustart aus.

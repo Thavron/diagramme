@@ -37,6 +37,7 @@
 - Termine aus Dauern und Vorgängern, inkl. `EE`, `AA`, `AE`
 - **Kritischer Pfad** in Rot
 - **Nur Werktage** – Wochenenden ausblenden
+- **Kopf & Vorgänge fixieren** (Schalter) – beim Scrollen bleiben Datumszeile und linke Spalten stehen
 - **Balken ziehen** zum Verschieben oder Verlängern – der Text passt sich an
 - Pakete ohne Dauer: in der Zeile auf das **+** klicken, schon steht dort ein 1-Tages-Balken
 - **Verantwortliche** neben den Balken per Klick direkt ändern (wie im Strukturplan)

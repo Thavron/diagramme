@@ -63,6 +63,8 @@ export class PlanStore {
   });
   // Dauern in Werktagen, Wochenenden verschwinden aus der Zeitachse
   readonly workdays = signal(load('psp-workdays') === 'true');
+  // Gantt: Datumszeile und linke Spalten beim Scrollen stehen lassen
+  readonly pin = signal(load('psp-pin') === 'true');
   readonly width = signal(+(load('psp-editor-width') ?? 340) || 340);
 
   constructor() {
@@ -73,6 +75,7 @@ export class PlanStore {
       save('psp-orient', this.orient());
       save('psp-show', JSON.stringify(this.show()));
       save('psp-workdays', String(this.workdays()));
+      save('psp-pin', String(this.pin()));
       save('psp-editor-width', String(this.width()));
     });
     effect(() => {

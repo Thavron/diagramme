@@ -47,6 +47,15 @@
       <span class="relative h-5 w-9 shrink-0 rounded-full bg-box transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40
         after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"></span>
     </label>
+    <label class="flex cursor-pointer items-center justify-between gap-3">
+      <span>
+        <span class="font-medium">Kopf &amp; Vorgänge fixieren</span><br>
+        <span class="text-xs text-muted">Datumszeile und linke Spalten bleiben beim Scrollen stehen</span>
+      </span>
+      <input type="checkbox" role="switch" class="peer sr-only" [checked]="store.pin()" (change)="store.pin.set($any($event.target).checked)">
+      <span class="relative h-5 w-9 shrink-0 rounded-full bg-box transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40
+        after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"></span>
+    </label>
     <div>
       <div class="mb-1.5 text-xs font-medium tracking-wide text-muted uppercase">Anzeigen</div>
       <div class="flex flex-wrap gap-1.5">
@@ -83,7 +92,7 @@
   <summary class="cursor-pointer px-3 py-2 text-sm font-medium text-fg select-none">Hilfe zur Eingabe</summary>
   <div class="space-y-1.5 px-3 pb-3">
     <p>Eine Zeile = ein Punkt. <b>Tab</b> = eine Ebene tiefer, <b>Shift+Tab</b> = höher (auch für markierte Zeilen). <b>Strg+Z</b> = rückgängig, <b>Strg+Y</b> = wiederholen – gilt für alle Änderungen, auch im Plan und im Gantt.</p>
-    <p>Gantt: In Zeilen ohne Dauer erscheint beim Darüberfahren ein <b>+</b> – Klick legt dort einen 1-Tages-Balken an. Verantwortliche neben den Balken lassen sich per Klick ändern.</p>
+    <p>Gantt: In Zeilen ohne Dauer erscheint beim Darüberfahren ein <b>+</b> – Klick legt dort einen 1-Tages-Balken an. Verantwortliche neben den Balken lassen sich per Klick ändern. „Kopf &amp; Vorgänge fixieren“ hält beim Scrollen Datumszeile und linke Spalten fest.</p>
     <p><b>&gt;</b> am Zeilenanfang = Arbeitspaket (wird untereinander gezeichnet): <code>&gt; Paket A</code></p>
     <p>Weitere Angaben optional mit <b>|</b> trennen, Reihenfolge egal:</p>
     <ul class="list-disc space-y-1 pl-4">

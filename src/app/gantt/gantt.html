@@ -1,4 +1,5 @@
 @let g = chart();
+@let pin = store.pin();
 <div data-export class="w-max p-8">
   <div class="rounded-xl border border-border bg-bg p-5 shadow-sm">
     @if (g.msg) {
@@ -12,74 +13,95 @@
         @if (g.anyEarly) { <span class="flex items-center gap-1.5"><span class="h-2.5 w-5 rounded-sm border-2 border-warn bg-bar"></span> vor Vorgänger gelegt</span> }
         <span class="ml-auto">Balken ziehen = verschieben, rechten Rand ziehen = Dauer ändern · Dauern in {{ store.workdays() ? 'Werktagen (Mo–Fr)' : 'Kalendertagen' }}</span>
       </div>
-      <svg class="text-[13px]" [attr.width]="g.W" [attr.height]="g.H! + 1" [attr.viewBox]="'0 0 ' + g.W + ' ' + (g.H! + 1)">
-        <!-- Hintergründe -->
-        <rect class="fill-zebra" x="0" y="0" [attr.width]="g.W" [attr.height]="g.HH" rx="6" />
-        @for (row of g.rows; track row.r.code; let odd = $odd) {
-          @if (odd) { <rect class="fill-zebra" x="0" [attr.y]="row.y" [attr.width]="g.W" [attr.height]="g.RH" /> }
-        }
-        @for (d of g.days; track $index) {
-          @if (d.we) { <rect class="fill-we" [attr.x]="d.x" y="20" [attr.width]="g.DW" [attr.height]="g.H! - 20" /> }
-        }
-        <!-- Zeitachse -->
-        @for (d of g.days; track $index) {
-          <line [class]="d.month || d.week ? 'stroke-box' : 'stroke-grid'" [attr.x1]="d.x" [attr.y1]="d.month ? 0 : 20" [attr.x2]="d.x" [attr.y2]="g.H" />
-          @if (d.month) { <text class="fill-fg font-semibold" [attr.x]="d.x + 6" y="14">{{ d.month }}</text> }
-          <text class="fill-muted text-[10px]" [attr.x]="d.x + g.DW! / 2" y="33" text-anchor="middle">{{ d.wd }}</text>
-          <text class="fill-fg text-[12px]" [attr.x]="d.x + g.DW! / 2" y="47" text-anchor="middle">{{ d.date }}</text>
-        }
-        <line class="stroke-box" [attr.x1]="g.xEnd" y1="20" [attr.x2]="g.xEnd" [attr.y2]="g.H" />
-        <line class="stroke-box" [attr.x1]="g.X0" y1="0" [attr.x2]="g.X0" [attr.y2]="g.H" />
-        <line class="stroke-box" x1="0" [attr.y1]="g.HH" [attr.x2]="g.W" [attr.y2]="g.HH" />
-        <text class="fill-muted text-[11px] font-semibold" x="8" y="47">Code</text>
-        <text class="fill-muted text-[11px] font-semibold" [attr.x]="g.codeW" y="47">Vorgang</text>
-        <!-- Zeilen -->
-        @for (row of g.rows; track row.r.code) {
-          <text class="fill-muted text-[12px]" x="8" [attr.y]="row.m" dominant-baseline="central">{{ row.r.code }}</text>
-          <text class="fill-fg" [class.font-semibold]="row.r.children.length" [attr.x]="g.codeW! + row.r.depth! * g.IND!" [attr.y]="row.m" dominant-baseline="central">{{ row.r.name }}</text>
-          @switch (row.kind) {
-            @case ('ms') {
-              <polygon class="cursor-grab touch-none" [class]="(row.crit ? 'fill-crit' : 'fill-fg') + (row.early ? ' stroke-warn stroke-2' : '')" [attr.points]="row.msPoints"
-                (pointerdown)="dragBar($event, row.r, 'move', g.DW!)"><title>{{ row.tip }}</title></polygon>
-            }
-            @case ('sum') {
-              <path class="fill-fg" [attr.d]="row.sumPath"><title>{{ row.tip }}</title></path>
-            }
-            @case ('bar') {
-              <rect class="cursor-grab touch-none" [class]="(row.crit ? 'fill-crit' : 'fill-bar') + (row.early ? ' stroke-warn stroke-2' : '')" [attr.x]="row.x1 + 2" [attr.y]="row.m - 8" [attr.width]="row.x2 - row.x1 - 4" height="16" rx="4"
-                (pointerdown)="dragBar($event, row.r, 'move', g.DW!)"><title>{{ row.tip }}</title></rect>
-              <!-- unsichtbarer Griff am rechten Rand: Dauer ändern -->
-              <rect class="cursor-ew-resize touch-none fill-transparent" [attr.x]="row.x2 - 7" [attr.y]="row.m - 10" width="12" height="20"
-                (pointerdown)="dragBar($event, row.r, 'size', g.DW!)"><title>Ziehen = Dauer ändern</title></rect>
-            }
-            @default {
-              @if (!row.r.children.length) {
-                <!-- noch keine Dauer: + an der Mausposition, Klick/Doppelklick legt einen 1-Tages-Balken an -->
-                <rect class="cursor-pointer fill-transparent" [attr.x]="g.X0" [attr.y]="row.y" [attr.width]="g.xEnd! - g.X0!" [attr.height]="g.RH"
-                  (mousemove)="hoverAt($event, row.r.code!, g.X0!, g.DW!)" (mouseleave)="hover.set(null)"
-                  (click)="newBar($event, row.r, g.X0!, g.DW!)"><title>Klicken = Balken (1 Tag) hier anlegen</title></rect>
-                @if (hover()?.code === row.r.code) {
-                  <g class="no-export pointer-events-none">
-                    <rect class="fill-accent/15 stroke-accent" [attr.x]="g.X0! + hover()!.col * g.DW! + 2" [attr.y]="row.m - 8" [attr.width]="g.DW! - 4" height="16" rx="4" stroke-dasharray="3 2" />
-                    <text class="fill-accent text-[15px] font-semibold" [attr.x]="g.X0! + hover()!.col * g.DW! + g.DW! / 2" [attr.y]="row.m + 1" text-anchor="middle" dominant-baseline="central">+</text>
-                  </g>
+
+      <!-- Vier SVGs mit denselben Koordinaten, jeweils per viewBox auf ihren Ausschnitt begrenzt:
+           Ecke | Datumszeile / Vorgänge | Diagramm. Mit "fixieren" bleiben Kopf und linke Spalten per sticky stehen. -->
+      <div class="grid text-[13px]" [style.grid-template-columns]="g.X0 + 'px ' + (g.W! - g.X0!) + 'px'">
+        <svg [class]="pin ? 'sticky top-0 left-0 z-30 bg-bg' : ''" [attr.width]="g.X0" [attr.height]="g.HH" [attr.viewBox]="'0 0 ' + g.X0 + ' ' + g.HH">
+          <ng-container *ngTemplateOutlet="bg; context: { $implicit: g }" />
+          <text class="fill-muted text-[11px] font-semibold" x="8" y="47">Code</text>
+          <text class="fill-muted text-[11px] font-semibold" [attr.x]="g.codeW" y="47">Vorgang</text>
+        </svg>
+
+        <svg [class]="pin ? 'sticky top-0 z-20 bg-bg' : ''" [attr.width]="g.W! - g.X0!" [attr.height]="g.HH" [attr.viewBox]="g.X0 + ' 0 ' + (g.W! - g.X0!) + ' ' + g.HH">
+          <ng-container *ngTemplateOutlet="bg; context: { $implicit: g }" />
+          @for (d of g.days; track $index) {
+            @if (d.month) { <text class="fill-fg font-semibold" [attr.x]="d.x + 6" y="14">{{ d.month }}</text> }
+            <text class="fill-muted text-[10px]" [attr.x]="d.x + g.DW! / 2" y="33" text-anchor="middle">{{ d.wd }}</text>
+            <text class="fill-fg text-[12px]" [attr.x]="d.x + g.DW! / 2" y="47" text-anchor="middle">{{ d.date }}</text>
+          }
+        </svg>
+
+        <svg [class]="pin ? 'sticky left-0 z-20 bg-bg' : ''" [attr.width]="g.X0" [attr.height]="g.H! - g.HH! + 1" [attr.viewBox]="'0 ' + g.HH + ' ' + g.X0 + ' ' + (g.H! - g.HH! + 1)">
+          <ng-container *ngTemplateOutlet="bg; context: { $implicit: g }" />
+          @for (row of g.rows; track row.r.code) {
+            <text class="fill-muted text-[12px]" x="8" [attr.y]="row.m" dominant-baseline="central">{{ row.r.code }}</text>
+            <text class="fill-fg" [class.font-semibold]="row.r.children.length" [attr.x]="g.codeW! + row.r.depth! * g.IND!" [attr.y]="row.m" dominant-baseline="central">{{ row.r.name }}</text>
+          }
+        </svg>
+
+        <svg [attr.width]="g.W! - g.X0!" [attr.height]="g.H! - g.HH! + 1" [attr.viewBox]="g.X0 + ' ' + g.HH + ' ' + (g.W! - g.X0!) + ' ' + (g.H! - g.HH! + 1)">
+          <ng-container *ngTemplateOutlet="bg; context: { $implicit: g }" />
+          @for (row of g.rows; track row.r.code) {
+            @switch (row.kind) {
+              @case ('ms') {
+                <polygon class="cursor-grab touch-none" [class]="(row.crit ? 'fill-crit' : 'fill-fg') + (row.early ? ' stroke-warn stroke-2' : '')" [attr.points]="row.msPoints"
+                  (pointerdown)="dragBar($event, row.r, 'move', g.DW!)"><title>{{ row.tip }}</title></polygon>
+              }
+              @case ('sum') {
+                <path class="fill-fg" [attr.d]="row.sumPath"><title>{{ row.tip }}</title></path>
+              }
+              @case ('bar') {
+                <rect class="cursor-grab touch-none" [class]="(row.crit ? 'fill-crit' : 'fill-bar') + (row.early ? ' stroke-warn stroke-2' : '')" [attr.x]="row.x1 + 2" [attr.y]="row.m - 8" [attr.width]="row.x2 - row.x1 - 4" height="16" rx="4"
+                  (pointerdown)="dragBar($event, row.r, 'move', g.DW!)"><title>{{ row.tip }}</title></rect>
+                <!-- unsichtbarer Griff am rechten Rand: Dauer ändern -->
+                <rect class="cursor-ew-resize touch-none fill-transparent" [attr.x]="row.x2 - 7" [attr.y]="row.m - 10" width="12" height="20"
+                  (pointerdown)="dragBar($event, row.r, 'size', g.DW!)"><title>Ziehen = Dauer ändern</title></rect>
+              }
+              @default {
+                @if (!row.r.children.length) {
+                  <!-- noch keine Dauer: + an der Mausposition, Klick/Doppelklick legt einen 1-Tages-Balken an -->
+                  <rect class="cursor-pointer fill-transparent" [attr.x]="g.X0" [attr.y]="row.y" [attr.width]="g.xEnd! - g.X0!" [attr.height]="g.RH"
+                    (mousemove)="hoverAt($event, row.r.code!, g.X0!, g.DW!)" (mouseleave)="hover.set(null)"
+                    (click)="newBar($event, row.r, g.X0!, g.DW!)"><title>Klicken = Balken (1 Tag) hier anlegen</title></rect>
+                  @if (hover()?.code === row.r.code) {
+                    <g class="no-export pointer-events-none">
+                      <rect class="fill-accent/15 stroke-accent" [attr.x]="g.X0! + hover()!.col * g.DW! + 2" [attr.y]="row.m - 8" [attr.width]="g.DW! - 4" height="16" rx="4" stroke-dasharray="3 2" />
+                      <text class="fill-accent text-[15px] font-semibold" [attr.x]="g.X0! + hover()!.col * g.DW! + g.DW! / 2" [attr.y]="row.m + 1" text-anchor="middle" dominant-baseline="central">+</text>
+                    </g>
+                  }
                 }
               }
             }
+            @if (row.kind && row.r.person && g.person) {
+              <!-- HTML im SVG, damit der Name wie im Strukturplan per Klick bearbeitbar ist -->
+              <foreignObject [attr.x]="row.x2 + 6" [attr.y]="row.y" [attr.width]="g.W! - row.x2 - 6" [attr.height]="g.RH">
+                <div class="flex h-full items-center">
+                  <span class="cursor-text rounded px-1 text-[12px] whitespace-nowrap text-muted outline-none hover:bg-canvas focus:bg-bg focus:text-fg focus:ring-2 focus:ring-accent/40"
+                    contenteditable="true" spellcheck="false" title="Klicken zum Ändern (leer = entfernen)" [textContent]="row.r.person"
+                    (blur)="store.commitText($any($event.target), row.r.code!, 'person', row.r.person!)" (keydown)="editKey($event, row.r.person!)"></span>
+                </div>
+              </foreignObject>
+            }
           }
-          @if (row.kind && row.r.person && g.person) {
-            <!-- HTML im SVG, damit der Name wie im Strukturplan per Klick bearbeitbar ist -->
-            <foreignObject [attr.x]="row.x2 + 6" [attr.y]="row.y" [attr.width]="g.W! - row.x2 - 6" [attr.height]="g.RH">
-              <div class="flex h-full items-center">
-                <span class="cursor-text rounded px-1 text-[12px] whitespace-nowrap text-muted outline-none hover:bg-canvas focus:bg-bg focus:text-fg focus:ring-2 focus:ring-accent/40"
-                  contenteditable="true" spellcheck="false" title="Klicken zum Ändern (leer = entfernen)" [textContent]="row.r.person"
-                  (blur)="store.commitText($any($event.target), row.r.code!, 'person', row.r.person!)" (keydown)="editKey($event, row.r.person!)"></span>
-              </div>
-            </foreignObject>
-          }
-        }
-        <line class="stroke-box" x1="0" [attr.y1]="g.H" [attr.x2]="g.W" [attr.y2]="g.H" />
-      </svg>
+        </svg>
+      </div>
     }
   </div>
 </div>
+
+<!-- Hintergrund für alle vier Teile: Kopf, Streifen, Wochenenden, Gitterlinien (svg:-Präfix, da außerhalb eines <svg> notiert) -->
+<ng-template #bg let-g>
+  <svg:rect class="fill-zebra" x="0" y="0" [attr.width]="g.W" [attr.height]="g.HH" rx="6" />
+  @for (row of g.rows; track row.r.code; let odd = $odd) {
+    @if (odd) { <svg:rect class="fill-zebra" x="0" [attr.y]="row.y" [attr.width]="g.W" [attr.height]="g.RH" /> }
+  }
+  @for (d of g.days; track $index) {
+    @if (d.we) { <svg:rect class="fill-we" [attr.x]="d.x" y="20" [attr.width]="g.DW" [attr.height]="g.H - 20" /> }
+    <svg:line [class]="d.month || d.week ? 'stroke-box' : 'stroke-grid'" [attr.x1]="d.x" [attr.y1]="d.month ? 0 : 20" [attr.x2]="d.x" [attr.y2]="g.H" />
+  }
+  <svg:line class="stroke-box" [attr.x1]="g.xEnd" y1="20" [attr.x2]="g.xEnd" [attr.y2]="g.H" />
+  <svg:line class="stroke-box" [attr.x1]="g.X0" y1="0" [attr.x2]="g.X0" [attr.y2]="g.H" />
+  <svg:line class="stroke-box" x1="0" [attr.y1]="g.HH" [attr.x2]="g.W" [attr.y2]="g.HH" />
+  <svg:line class="stroke-box" x1="0" [attr.y1]="g.H" [attr.x2]="g.W" [attr.y2]="g.H" />
+</ng-template>
