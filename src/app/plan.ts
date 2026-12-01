@@ -173,47 +173,56 @@ export function editLine(
 export interface PlanData {
   name: string;
   person?: string;
-  paket?: boolean;
-  dauer?: number;
-  abTag?: number;
-  nach?: string[];
-  kinder?: PlanData[];
+  package?: boolean;
+  duration?: number;
+  startDay?: number;
+  after?: string[];
+  children?: PlanData[];
 }
 
 // Baum -> reine Daten (ohne parent/sched usw.), leere Felder weglassen
 export const toData = (n: PlanNode): PlanData => ({
   name: n.name,
   ...(n.person && { person: n.person }),
-  ...(n.pkg && { paket: true }),
-  ...(n.dur != null && { dauer: n.dur }),
-  ...(n.min != null && { abTag: n.min + 1 }),
-  ...(n.after.length && { nach: n.after }),
-  ...(n.children.length && { kinder: n.children.map(toData) }),
+  ...(n.pkg && { package: true }),
+  ...(n.dur != null && { duration: n.dur }),
+  ...(n.min != null && { startDay: n.min + 1 }),
+  ...(n.after.length && { after: n.after }),
+  ...(n.children.length && { children: n.children.map(toData) }),
 });
 
 // Daten -> Eingabetext; prüft die Struktur, weil die Datei von überall kommen kann
 export function toText(items: unknown, depth = 0): string {
-  if (!Array.isArray(items)) throw new Error('"kinder" bzw. "plan" muss eine Liste sein');
+  if (!Array.isArray(items)) throw new Error('"children" bzw. "plan" muss eine Liste sein');
   return items
-    .map((it) => {
+    .map((raw) => {
+      // ältere Exporte hatten deutsche Schlüssel – weiter lesbar halten
+      const it = raw && {
+        ...raw,
+        package: raw.package ?? raw.paket,
+        duration: raw.duration ?? raw.dauer,
+        startDay: raw.startDay ?? raw.abTag,
+        after: raw.after ?? raw.nach,
+        children: raw.children ?? raw.kinder,
+      };
       if (!it || typeof it.name !== 'string' || !it.name.trim())
         throw new Error('Jeder Eintrag braucht einen "name"');
-      if (it.dauer != null && !(Number.isInteger(it.dauer) && it.dauer >= 0))
-        throw new Error(`"${it.name}": dauer muss eine ganze Zahl ≥ 0 sein`);
-      if (it.abTag != null && !(Number.isInteger(it.abTag) && it.abTag >= 1))
-        throw new Error(`"${it.name}": abTag muss eine ganze Zahl ≥ 1 sein`);
+      if (it.duration != null && !(Number.isInteger(it.duration) && it.duration >= 0))
+        throw new Error(`"${it.name}": duration muss eine ganze Zahl ≥ 0 sein`);
+      if (it.startDay != null && !(Number.isInteger(it.startDay) && it.startDay >= 1))
+        throw new Error(`"${it.name}": startDay muss eine ganze Zahl ≥ 1 sein`);
       const clean = (s: unknown) =>
         String(s)
           .replace(/\s*[|\n\t]\s*/g, ' ')
           .trim(); // | und Umbrüche würden die Zeile zerlegen
       const fields = [clean(it.name)];
       if (it.person) fields.push(clean(it.person));
-      if (it.dauer != null) fields.push(it.dauer + 'd');
-      if (it.abTag != null) fields.push(`ab Tag ${it.abTag}`);
-      if (Array.isArray(it.nach) && it.nach.length)
-        fields.push('nach ' + it.nach.map(clean).join(', '));
-      const line = '\t'.repeat(depth) + (it.paket ? '> ' : '') + fields.join(' | ');
-      return it.kinder?.length ? line + '\n' + toText(it.kinder, depth + 1) : line;
+      if (it.duration != null) fields.push(it.duration + 'd');
+      if (it.startDay != null) fields.push(`ab Tag ${it.startDay}`);
+      if (Array.isArray(it.after) && it.after.length)
+        fields.push('nach ' + it.after.map(clean).join(', '));
+      const line = '\t'.repeat(depth) + (it.package ? '> ' : '') + fields.join(' | ');
+      return it.children?.length ? line + '\n' + toText(it.children, depth + 1) : line;
     })
     .join('\n');
 }

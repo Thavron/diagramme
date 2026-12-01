@@ -283,14 +283,14 @@ export class App {
 
   exportJson() {
     const data = {
-      projektstart: this.start(),
-      nurWerktage: this.workdays(),
+      projectStart: this.start(),
+      workdaysOnly: this.workdays(),
       plan: parse(this.text()).map(toData),
     };
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
     );
-    this.download(url, 'projekt.json');
+    this.download(url, 'project.json');
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
@@ -307,8 +307,10 @@ export class App {
       )
         return;
       this.text.set(text);
-      if (/^\d{4}-\d{2}-\d{2}$/.test(data.projektstart)) this.start.set(data.projektstart);
-      if (typeof data.nurWerktage === 'boolean') this.workdays.set(data.nurWerktage);
+      const start = data.projectStart ?? data.projektstart,
+        workdays = data.workdaysOnly ?? data.nurWerktage; // alte Exporte: deutsch
+      if (/^\d{4}-\d{2}-\d{2}$/.test(start)) this.start.set(start);
+      if (typeof workdays === 'boolean') this.workdays.set(workdays);
     } catch (err) {
       alert('Import fehlgeschlagen: ' + (err as Error).message);
     }

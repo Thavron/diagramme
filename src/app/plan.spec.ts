@@ -99,6 +99,24 @@ describe('plan', () => {
     const text = 'A | 3d | ab Tag 4 | nach 2\nB | 1d';
     expect(toText(JSON.parse(JSON.stringify(parse(text).map(toData))))).toBe(text);
   });
+
+  it('schreibt englische JSON-Schlüssel und liest alte deutsche weiter', () => {
+    expect(parse('> A | Karl | 3d | ab Tag 4 | nach 2\n\tB').map(toData)).toEqual([
+      {
+        name: 'A',
+        person: 'Karl',
+        package: true,
+        duration: 3,
+        startDay: 4,
+        after: ['2'],
+        children: [{ name: 'B' }],
+      },
+    ]);
+    const old = [
+      { name: 'A', paket: true, dauer: 3, abTag: 4, nach: ['2'], kinder: [{ name: 'B' }] },
+    ];
+    expect(toText(old)).toBe('> A | 3d | ab Tag 4 | nach 2\n\tB');
+  });
 });
 
 describe('editLine', () => {
