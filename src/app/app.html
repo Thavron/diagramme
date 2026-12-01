@@ -17,6 +17,19 @@
       }
     </div>
 
+    @if (view() === 'psp') {
+      <div class="flex items-center justify-between gap-2 text-sm">
+        <span class="font-medium">Ausrichtung</span>
+        <div class="grid grid-cols-2 gap-1 rounded-lg bg-canvas p-1">
+          @for (o of [['tb', 'Oben → Unten'], ['lr', 'Links → Rechts']]; track o[0]) {
+            <button class="cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition"
+              [class]="orient() === o[0] ? 'bg-bg text-fg shadow-sm' : 'text-muted hover:text-fg'"
+              [attr.aria-pressed]="orient() === o[0]" (click)="orient.set($any(o[0]))">{{ o[1] }}</button>
+          }
+        </div>
+      </div>
+    }
+
     @if (view() === 'gantt') {
       <section class="flex flex-col gap-3 rounded-lg border border-border p-3 text-sm">
         <label class="flex items-center justify-between gap-2">
@@ -89,7 +102,7 @@
   <main #out class="flex-1 overflow-auto bg-canvas">
     @if (view() === 'psp') {
       <div class="mx-auto w-max p-8">
-        <ng-container *ngTemplateOutlet="hlist; context: { $implicit: tree(), nested: false }" />
+        <ng-container *ngTemplateOutlet="orient() === 'lr' ? lrlist : hlist; context: { $implicit: tree(), nested: false }" />
       </div>
     } @else {
       @let g = gantt();
@@ -171,6 +184,29 @@
     @if (it.n.person) { <div class="text-xs" [class]="it.level === 0 ? 'text-on-accent/85' : 'text-fg/80'">{{ it.n.person }}</div> }
     <div class="mt-0.5 text-[11px]" [class]="it.level === 0 ? 'text-on-accent/70' : 'text-muted'">PSP-Code {{ it.code }}</div>
   </div>
+</ng-template>
+
+<!-- Links→Rechts: Ebenen als Spalten, Kinder untereinander; senkrechte Linie links über alle Geschwister,
+     je ein Strich nach rechts zur Mitte des Kastens (Pakete werden hier nicht extra behandelt) -->
+<ng-template #lrlist let-items let-nested="nested">
+  <ul class="flex flex-col">
+    @for (it of items; track it.code) {
+      <li class="relative flex items-center py-1" [class.pl-5]="nested">
+        @if (nested) {
+          @if (!$first) { <span class="absolute top-0 left-0 h-1/2 border-l border-line"></span> }
+          @if (!$last) { <span class="absolute top-1/2 left-0 h-1/2 border-l border-line"></span> }
+          <span class="absolute top-1/2 left-0 w-5 border-t border-line"></span>
+        }
+        <ng-container *ngTemplateOutlet="box; context: { $implicit: it }" />
+        @if (it.all.length) {
+          <div class="relative pl-5">
+            <span class="absolute top-1/2 left-0 w-5 border-t border-line"></span>
+            <ng-container *ngTemplateOutlet="lrlist; context: { $implicit: it.all, nested: true }" />
+          </div>
+        }
+      </li>
+    }
+  </ul>
 </ng-template>
 
 <!-- waagrechte Reihe: Linie oben über alle Geschwister, je ein Strich nach unten zur Mitte des Kastens -->

@@ -21,6 +21,7 @@ interface TreeItem {
   level: number;
   vert: TreeItem[];
   horiz: TreeItem[];
+  all: TreeItem[]; // alle Kinder in Eingabe-Reihenfolge (für Links→Rechts)
 }
 
 const load = (k: string) => {
@@ -52,6 +53,7 @@ function tree(n: PlanNode, code: string, inVert: boolean): TreeItem {
     level: code.split('.').length - 1,
     vert: kids.filter((k) => k.v).map((k) => k.it),
     horiz: kids.filter((k) => !k.v).map((k) => k.it),
+    all: kids.map((k) => k.it),
   };
 }
 
@@ -64,6 +66,8 @@ export class App {
   readonly text = signal(load('psp-input') ?? SAMPLE);
   readonly start = signal(load('psp-start') || today);
   readonly view = signal<'psp' | 'gantt'>(load('psp-view') === 'gantt' ? 'gantt' : 'psp');
+  // Ausrichtung des Strukturplans: oben→unten oder links→rechts (passt besser auf Hochformat-Seiten)
+  readonly orient = signal<'tb' | 'lr'>(load('psp-orient') === 'lr' ? 'lr' : 'tb');
   readonly show = signal<Show>({
     sum: true,
     ap: true,
@@ -172,6 +176,7 @@ export class App {
       save('psp-input', this.text());
       save('psp-start', this.start());
       save('psp-view', this.view());
+      save('psp-orient', this.orient());
       save('psp-show', JSON.stringify(this.show()));
       save('psp-workdays', String(this.workdays()));
       save('psp-editor-width', String(this.width()));
