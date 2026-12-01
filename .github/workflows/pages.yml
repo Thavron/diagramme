@@ -27,8 +27,12 @@ jobs:
       - uses: actions/configure-pages@v5
       - run: npm ci
       - run: npx ng test --watch=false
-      # Seite liegt unter https://<user>.github.io/<repo>/, nicht unter /
-      - run: npx ng build --base-href "/${{ github.event.repository.name }}/"
+      # Seite liegt unter https://<user>.github.io/<repo>/, nicht unter /.
+      # Version = 1.<laufende Build-Nummer>; steht in der App und in version.json (für den Update-Check).
+      - run: |
+          VERSION="1.${{ github.run_number }}"
+          npx ng build --base-href "/${{ github.event.repository.name }}/" --define "APP_VERSION='$VERSION'"
+          echo "{\"version\":\"$VERSION\"}" > dist/diagramme/browser/version.json
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist/diagramme/browser

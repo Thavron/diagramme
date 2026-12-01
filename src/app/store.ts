@@ -1,4 +1,4 @@
-import { effect, Injectable, signal } from '@angular/core';
+import { effect, Injectable, signal, untracked } from '@angular/core';
 import { editPlan, parse, PlanOp, SAMPLE, toData, toText } from './plan';
 import { decodeShare, encodeShare } from './share';
 
@@ -65,12 +65,69 @@ export class PlanStore {
       save('psp-workdays', String(this.workdays()));
       save('psp-editor-width', String(this.width()));
     });
+    effect(() => {
+      const t = this.text();
+      untracked(() => this.track(t));
+    });
   }
 
-  // Änderung aus dem Plan (Umbenennen, Anlegen, Verschieben …)
+  // ---------- Rückgängig / Wiederholen (nur der Plan-Text) ----------
+  // Jede Änderung von `text` landet im Verlauf. Schnelle Folgeänderungen (Tippen, Balken ziehen)
+  // werden zu einem Schritt zusammengefasst; Änderungen im Plan sind immer ein eigener Schritt.
+  readonly canUndo = signal(false);
+  readonly canRedo = signal(false);
+  private past: string[] = [];
+  private future: string[] = [];
+  private last = this.text();
+  private lastAt = 0;
+  private stepBefore = false; // nächste Änderung beginnt sicher einen neuen Schritt
+  private stepAfter = false; // und die danach auch
+  private restoring = false;
+
+  private track(t: string) {
+    if (t === this.last) return;
+    const now = Date.now();
+    if (this.restoring) this.restoring = false;
+    else {
+      if (this.stepBefore || now - this.lastAt > 800) this.past.push(this.last);
+      if (this.past.length > 200) this.past.shift();
+      this.future = [];
+    }
+    this.lastAt = this.stepAfter ? 0 : now;
+    this.stepBefore = this.stepAfter = false;
+    this.last = t;
+    this.canUndo.set(this.past.length > 0);
+    this.canRedo.set(this.future.length > 0);
+  }
+
+  // Beginn eines Zieh-Vorgangs o. Ä.: alles bis zur nächsten Pause ist ein Schritt
+  checkpoint() {
+    this.stepBefore = true;
+  }
+
+  undo() {
+    this.restore(this.past, this.future);
+  }
+
+  redo() {
+    this.restore(this.future, this.past);
+  }
+
+  private restore(from: string[], to: string[]) {
+    const t = from.pop();
+    if (t === undefined) return;
+    to.push(this.text());
+    this.restoring = true;
+    this.stepAfter = true; // danach Getipptes nicht an die wiederhergestellte Fassung anhängen
+    this.text.set(t);
+  }
+
+  // Änderung aus dem Plan (Umbenennen, Anlegen, Verschieben …) – immer ein eigener Schritt
   edit(op: PlanOp) {
     try {
-      this.text.set(editPlan(this.text(), op));
+      const t = editPlan(this.text(), op);
+      this.stepBefore = this.stepAfter = true;
+      this.text.set(t);
     } catch (err) {
       alert((err as Error).message);
     }

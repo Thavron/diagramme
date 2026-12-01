@@ -1,5 +1,5 @@
-import { Component, computed, inject } from '@angular/core';
-import { calendar, editLine, flatten, parse, PlanNode, schedule } from '../plan';
+import { Component, computed, inject, signal } from '@angular/core';
+import { addBar, calendar, editLine, flatten, parse, PlanNode, schedule } from '../plan';
 import { PlanStore, today } from '../store';
 
 const fmt = (d: Date) =>
@@ -21,17 +21,19 @@ export class Gantt {
     } catch (err) {
       return { msg: '⚠ ' + (err as Error).message };
     }
-    if (!all.some((r) => r.sched))
-      return { msg: 'Noch keine Dauern eingetragen. Beispiel: > Paket A | Karl | 3d | nach 1.1' };
+    if (!all.length) return { msg: 'Noch keine Punkte eingetragen – links im Textfeld anfangen.' };
     const show = this.store.show(),
       workdays = this.store.workdays();
-    const days = Math.max(...all.filter((r) => r.sched).map((r) => r.sched!.e), 1); // Zeitachse immer fürs ganze Projekt
-    // +1: Meilenstein am Projektende braucht ein Datum für Spalte "days"
-    const cal = calendar(new Date((this.store.start() || today) + 'T00:00'), days + 1, workdays);
-    const unit = workdays ? 'Werktage' : 'Tage';
     const rows = all.filter((r) => show[r.children.length ? 'sum' : r.dur === 0 ? 'ms' : 'ap']);
     if (!rows.length)
       return { msg: 'Alle Zeilen sind ausgeblendet – mindestens einen Haken links setzen.' };
+    // Zeitachse fürs ganze Projekt; gibt es Pakete ohne Dauer, eine Woche Platz dahinter zum Anlegen per Klick
+    const end = Math.max(0, ...all.filter((r) => r.sched).map((r) => r.sched!.e));
+    const hasEmpty = rows.some((r) => !r.sched && !r.children.length);
+    const days = Math.max(end + (hasEmpty ? 7 : 0), end ? 1 : 14);
+    // +1: Meilenstein am Projektende braucht ein Datum für Spalte "days"
+    const cal = calendar(new Date((this.store.start() || today) + 'T00:00'), days + 1, workdays);
+    const unit = workdays ? 'Werktage' : 'Tage';
     const ctx = document.createElement('canvas').getContext('2d')!;
     ctx.font = '600 13px system-ui, sans-serif';
     const width = (t?: string) => (t ? ctx.measureText(t).width : 0);
@@ -95,6 +97,27 @@ export class Gantt {
     };
   });
 
+  // Zeile ohne Balken: beim Darüberfahren erscheint ein + in der Spalte unter der Maus
+  readonly hover = signal<{ code: string; col: number } | null>(null);
+
+  private colAt(e: MouseEvent, X0: number, DW: number) {
+    const svg = (e.target as SVGElement).ownerSVGElement!.getBoundingClientRect();
+    return Math.max(0, Math.floor((e.clientX - svg.left - X0) / DW));
+  }
+
+  hoverAt(e: MouseEvent, code: string, X0: number, DW: number) {
+    const col = this.colAt(e, X0, DW),
+      h = this.hover();
+    if (h?.code !== code || h.col !== col) this.hover.set({ code, col });
+  }
+
+  // Klick bzw. Doppelklick: 1-Tages-Balken an dieser Stelle anlegen (ein Schritt für Strg+Z)
+  newBar(e: MouseEvent, r: PlanNode, X0: number, DW: number) {
+    this.store.checkpoint();
+    this.store.text.set(addBar(this.store.text(), r.line, this.colAt(e, X0, DW)));
+    this.hover.set(null);
+  }
+
   // Balken ziehen: "move" setzt "ab Tag N" – überallhin, auch vor Vorgänger (entfernt es, wenn der
   // Balken genau auf seinem Platz laut Abhängigkeiten landet), "size" ändert die Dauer. Der Text wird bei
   // jedem Spaltenwechsel neu geschrieben, dadurch rücken abhängige Pakete und der kritische Pfad live mit.
@@ -107,6 +130,7 @@ export class Gantt {
       { s } = r.sched,
       d = r.dur ?? 0,
       base = r.base ?? 0;
+    this.store.checkpoint(); // ganzer Zieh-Vorgang = ein Schritt für Strg+Z
     document.documentElement.style.cursor = mode === 'size' ? 'ew-resize' : 'grabbing';
     const move = (ev: PointerEvent) => {
       const du = Math.round((ev.clientX - x0) / DW);

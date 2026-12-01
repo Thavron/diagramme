@@ -38,6 +38,7 @@
 - **Kritischer Pfad** in Rot
 - **Nur Werktage** – Wochenenden ausblenden
 - **Balken ziehen** zum Verschieben oder Verlängern – der Text passt sich an
+- Pakete ohne Dauer: in der Zeile auf das **+** klicken, schon steht dort ein 1-Tages-Balken
 
 </td>
 </tr>
@@ -53,7 +54,9 @@
 <td valign="top">
 
 ### Sonst noch
+- **Strg+Z / Strg+Y** – Rückgängig und Wiederholen für alle Änderungen (Text, Plan, Gantt)
 - Hell- und Dunkelmodus nach Systemeinstellung
+- Versionsnummer unten in der Seitenleiste; ist eine neue Version online, lädt die Seite von selbst neu (der Plan bleibt erhalten)
 - Keine Anmeldung, nichts wird hochgeladen – alles bleibt im eigenen Browser
 
 </td>
@@ -176,7 +179,7 @@ npm run build    # Build nach dist/diagramme/browser
 | `*.spec.ts` | Tests (Vitest) |
 | [`src/styles.css`](src/styles.css) | Farbthema (hell/dunkel) |
 
-Jeder Push auf `main` wird per [GitHub Action](.github/workflows/pages.yml) getestet, gebaut und auf GitHub Pages veröffentlicht.
+Jeder Push auf `main` wird per [GitHub Action](.github/workflows/pages.yml) getestet, gebaut und auf GitHub Pages veröffentlicht. Die Versionsnummer ist `1.<Build-Nummer>` und steht zusätzlich in `version.json`; lokal heißt sie `dev` (dann kein Update-Check).
 
 ## Fragen & Anmerkungen
 

@@ -61,7 +61,19 @@
 }
 
 <div class="flex min-h-48 flex-1 flex-col gap-1.5">
-  <label for="input" class="text-xs font-medium tracking-wide text-muted uppercase">Eingabe</label>
+  <div class="flex items-center justify-between">
+    <label for="input" class="text-xs font-medium tracking-wide text-muted uppercase">Eingabe</label>
+    <div class="flex gap-1">
+      <button type="button" title="Rückgängig (Strg+Z)" aria-label="Rückgängig" [disabled]="!store.canUndo()" (click)="store.undo()"
+        class="grid size-7 cursor-pointer place-items-center rounded-md text-muted transition hover:bg-canvas hover:text-fg disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent">
+        <svg viewBox="0 0 16 16" class="size-4 fill-none stroke-current stroke-[1.6]" aria-hidden="true"><path d="M5.5 3.5 2.5 6.5l3 3M2.5 6.5H10a3.5 3.5 0 0 1 0 7H7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" title="Wiederholen (Strg+Y)" aria-label="Wiederholen" [disabled]="!store.canRedo()" (click)="store.redo()"
+        class="grid size-7 cursor-pointer place-items-center rounded-md text-muted transition hover:bg-canvas hover:text-fg disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent">
+        <svg viewBox="0 0 16 16" class="size-4 fill-none stroke-current stroke-[1.6]" aria-hidden="true"><path d="m10.5 3.5 3 3-3 3M13.5 6.5H6a3.5 3.5 0 0 0 0 7h3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
   <textarea id="input" spellcheck="false"
     class="flex-1 resize-none rounded-lg border border-border bg-bg p-3 font-[Consolas,monospace] text-[13px] leading-relaxed whitespace-pre text-fg outline-none [tab-size:4] focus:border-accent focus:ring-2 focus:ring-accent/20"
     [value]="store.text()" (input)="store.text.set($any($event.target).value)" (keydown)="onKey($event)"></textarea>
@@ -70,7 +82,8 @@
 <details class="rounded-lg border border-border text-xs leading-relaxed text-muted [&_code]:rounded [&_code]:bg-canvas [&_code]:px-1 [&_code]:text-fg">
   <summary class="cursor-pointer px-3 py-2 text-sm font-medium text-fg select-none">Hilfe zur Eingabe</summary>
   <div class="space-y-1.5 px-3 pb-3">
-    <p>Eine Zeile = ein Punkt. <b>Tab</b> = eine Ebene tiefer, <b>Shift+Tab</b> = höher (auch für markierte Zeilen).</p>
+    <p>Eine Zeile = ein Punkt. <b>Tab</b> = eine Ebene tiefer, <b>Shift+Tab</b> = höher (auch für markierte Zeilen). <b>Strg+Z</b> = rückgängig, <b>Strg+Y</b> = wiederholen – gilt für alle Änderungen, auch im Plan und im Gantt.</p>
+    <p>Gantt: In Zeilen ohne Dauer erscheint beim Darüberfahren ein <b>+</b> – Klick legt dort einen 1-Tages-Balken an.</p>
     <p><b>&gt;</b> am Zeilenanfang = Arbeitspaket (wird untereinander gezeichnet): <code>&gt; Paket A</code></p>
     <p>Weitere Angaben optional mit <b>|</b> trennen, Reihenfolge egal:</p>
     <ul class="list-disc space-y-1 pl-4">
@@ -99,3 +112,7 @@
   <p class="min-h-4 text-center text-xs text-accent" aria-live="polite">{{ note() }}</p>
 </div>
 <input #jsonFile type="file" accept=".json,application/json" hidden (change)="importJson(jsonFile)">
+<p class="-mt-2 text-center text-[11px] text-muted">
+  Version {{ version }} ·
+  <a class="underline-offset-2 hover:text-fg hover:underline" href="https://github.com/razavanni/diagramme/issues/new" target="_blank" rel="noopener">Feedback</a>
+</p>

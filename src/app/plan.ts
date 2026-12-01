@@ -169,6 +169,19 @@ export function editLine(
   return lines.join('\n');
 }
 
+// Paket ohne Dauer bekommt einen 1-Tages-Balken in Spalte `col` (0-basiert). "ab Tag" kommt nur dazu,
+// wenn das Paket laut seinen Abhängigkeiten nicht ohnehin dort starten würde.
+export function addBar(text: string, line: number, col: number): string {
+  const t = editLine(text, line, 'dur', 1);
+  const rows = flatten(parse(t));
+  try {
+    schedule(rows);
+  } catch {
+    return editLine(t, line, 'min', col); // z. B. Zirkelbezug: Start einfach festlegen
+  }
+  return rows.find((r) => r.line === line)?.base === col ? t : editLine(t, line, 'min', col);
+}
+
 // ---------- JSON ----------
 export interface PlanData {
   name: string;

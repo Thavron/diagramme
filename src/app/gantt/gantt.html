@@ -52,6 +52,20 @@
               <rect class="cursor-ew-resize touch-none fill-transparent" [attr.x]="row.x2 - 7" [attr.y]="row.m - 10" width="12" height="20"
                 (pointerdown)="dragBar($event, row.r, 'size', g.DW!)"><title>Ziehen = Dauer ändern</title></rect>
             }
+            @default {
+              @if (!row.r.children.length) {
+                <!-- noch keine Dauer: + an der Mausposition, Klick/Doppelklick legt einen 1-Tages-Balken an -->
+                <rect class="cursor-pointer fill-transparent" [attr.x]="g.X0" [attr.y]="row.y" [attr.width]="g.xEnd! - g.X0!" [attr.height]="g.RH"
+                  (mousemove)="hoverAt($event, row.r.code!, g.X0!, g.DW!)" (mouseleave)="hover.set(null)"
+                  (click)="newBar($event, row.r, g.X0!, g.DW!)"><title>Klicken = Balken (1 Tag) hier anlegen</title></rect>
+                @if (hover()?.code === row.r.code) {
+                  <g class="no-export pointer-events-none">
+                    <rect class="fill-accent/15 stroke-accent" [attr.x]="g.X0! + hover()!.col * g.DW! + 2" [attr.y]="row.m - 8" [attr.width]="g.DW! - 4" height="16" rx="4" stroke-dasharray="3 2" />
+                    <text class="fill-accent text-[15px] font-semibold" [attr.x]="g.X0! + hover()!.col * g.DW! + g.DW! / 2" [attr.y]="row.m + 1" text-anchor="middle" dominant-baseline="central">+</text>
+                  </g>
+                }
+              }
+            }
           }
           @if (row.kind && row.r.person && g.person) {
             <text class="fill-muted text-[12px]" [attr.x]="row.x2 + 10" [attr.y]="row.m" dominant-baseline="central">{{ row.r.person }}</text>

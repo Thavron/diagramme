@@ -1,5 +1,6 @@
 import { Component, inject, output, signal } from '@angular/core';
 import { download, PlanStore, Show } from '../store';
+import { VERSION } from '../version';
 
 // Seitenleiste: Ansicht, Einstellungen, Texteingabe, Hilfe, Export/Import/Teilen
 @Component({
@@ -15,6 +16,7 @@ export class Editor {
   readonly store = inject(PlanStore);
   readonly saveImage = output(); // PNG braucht die Zeichenfläche, die liegt in App
   readonly note = signal(''); // kurze Rückmeldung unter den Knöpfen
+  readonly version = VERSION;
   readonly showOpts: [keyof Show, string][] = [
     ['sum', 'Sammelbalken'],
     ['ap', 'Arbeitspakete'],

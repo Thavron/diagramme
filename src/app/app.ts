@@ -4,12 +4,14 @@ import { download, PlanStore } from './store';
 import { Editor } from './editor/editor';
 import { Psp } from './psp/psp';
 import { Gantt } from './gantt/gantt';
+import { watchForUpdates } from './version';
 
 // Layout: Seitenleiste | Trennleiste | Zeichenfläche (Strukturplan oder Gantt)
 @Component({
   selector: 'app-root',
   imports: [Editor, Psp, Gantt],
   templateUrl: './app.html',
+  host: { '(window:keydown)': 'onKey($event)' },
 })
 export class App {
   readonly store = inject(PlanStore);
@@ -20,6 +22,19 @@ export class App {
     this.store.openSharedLink();
     // Link in einen Tab eingefügt, in dem die App schon offen ist: dann ändert sich nur der #-Teil
     window.addEventListener('hashchange', () => this.store.openSharedLink());
+    watchForUpdates();
+  }
+
+  // Strg+Z = rückgängig, Strg+Y / Strg+Shift+Z = wiederholen – überall, auch im Textfeld.
+  // Ausnahme: Kasten-Text und Dialogfelder, dort gilt das eigene Rückgängig des Feldes.
+  onKey(e: KeyboardEvent) {
+    const k = e.key.toLowerCase(),
+      t = e.target as HTMLElement;
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || (k !== 'z' && k !== 'y')) return;
+    if (t.isContentEditable || t.tagName === 'INPUT') return;
+    e.preventDefault();
+    if (k === 'y' || e.shiftKey) this.store.redo();
+    else this.store.undo();
   }
 
   // Trennleiste: Eingabebereich per Ziehen breiter/schmaler machen (min/max-width begrenzt per CSS)

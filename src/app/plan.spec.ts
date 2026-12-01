@@ -1,4 +1,4 @@
-import { calendar, editLine, editPlan, flatten, parse, SAMPLE, schedule, toData, toText } from './plan';
+import { calendar, addBar, editLine, editPlan, flatten, parse, SAMPLE, schedule, toData, toText } from './plan';
 
 const days = (start: string, n: number, workdays: boolean) =>
   calendar(new Date(start + 'T00:00'), n, workdays).map((d) => d.getDate());
@@ -177,5 +177,15 @@ describe('editPlan: Verantwortliche', () => {
     const t = 'P\n\tA | Anna\n\t\tA1 | 1d';
     expect(editPlan(t, { kind: 'update', code: '1.1', fields: { name: 'X' } })).toBe('P\n\tX | Anna\n\t\tA1 | 1d');
     expect(editPlan(t, { kind: 'update', code: '1.1', fields: { person: undefined } })).toBe('P\n\tA\n\t\tA1 | 1d');
+  });
+});
+
+describe('addBar', () => {
+  it('legt einen 1-Tages-Balken an der geklickten Stelle an', () => {
+    expect(addBar('A | 3d\nB', 1, 3)).toBe('A | 3d\nB | 1d | ab Tag 4');
+  });
+  it('lässt "ab Tag" weg, wenn das Paket dort ohnehin startet', () => {
+    expect(addBar('A | 3d\nB | nach 1', 1, 3)).toBe('A | 3d\nB | nach 1 | 1d');
+    expect(addBar('A', 0, 0)).toBe('A | 1d');
   });
 });
